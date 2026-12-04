@@ -99,6 +99,13 @@ public class BlockchainService {
         if (rpcUrl == null || rpcUrl.isBlank() || privateKey == null || privateKey.isBlank()) {
             log.warn("BlockchainService inicializado sem 'blockchain.alchemy-url'/'blockchain.private-key'. " +
                     "O selo institucional fica indisponível até a configuração ser definida.");
+        } else if (!pareceChavePrivada(privateKey)) {
+            // Erro comum: colar o ENDEREÇO da carteira (0x + 40 caracteres) no
+            // lugar da chave privada. O web3j aceitaria e usaria outra carteira.
+            log.warn("BlockchainService: 'blockchain.private-key' não parece uma chave privada " +
+                    "(esperado 64 caracteres hexadecimais, recebido {}). Confira se não foi colado o " +
+                    "endereço da carteira. O selo institucional fica indisponível.",
+                    privateKey.trim().replaceFirst("^0x", "").length());
         } else {
             try {
                 web3jTemp = Web3j.build(new HttpService(rpcUrl));
@@ -132,6 +139,11 @@ public class BlockchainService {
         this.nomeRede = nomeRede;
         this.explorerTxUrl = explorerTxUrl;
         this.tentativasConfirmacao = tentativasConfirmacao;
+    }
+
+    /** Chave privada: 64 caracteres hexadecimais, com ou sem o prefixo 0x. */
+    static boolean pareceChavePrivada(String chave) {
+        return chave != null && chave.trim().replaceFirst("^0x", "").matches("[0-9a-fA-F]{64}");
     }
 
     /* =====================================================

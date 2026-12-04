@@ -46,6 +46,17 @@ class BlockchainServiceTest {
     }
 
     @Test
+    void enderecoColadoNoLugarDaChave_naoConfigura() {
+        String endereco = Credentials.create(CHAVE_TESTE).getAddress(); // 0x + 40
+        BlockchainService service = new BlockchainService("https://rpc", endereco, 80002, "Amoy", "x/", 60);
+
+        assertThat(service.isConfigurado()).isFalse();
+        assertThat(BlockchainService.pareceChavePrivada(CHAVE_TESTE)).isTrue();
+        assertThat(BlockchainService.pareceChavePrivada(CHAVE_TESTE.substring(2))).isTrue();
+        assertThat(BlockchainService.pareceChavePrivada(endereco)).isFalse();
+    }
+
+    @Test
     void hashDoRegistro_eDeterministicoEConferivel() {
         String a = BlockchainService.calcularHashRegistro("ITEM_ACERVO", "123", "ABCDEF");
         String b = BlockchainService.calcularHashRegistro("ITEM_ACERVO", "123", "abcdef");
