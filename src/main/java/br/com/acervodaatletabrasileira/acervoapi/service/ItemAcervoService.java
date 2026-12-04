@@ -397,6 +397,120 @@ public class ItemAcervoService {
             .build();
 
     /* =====================================================
+       ACERVO DA ATLETA LOGADA ("Meu acervo")
+       =====================================================
+       A atleta cadastra os próprios itens como RASCUNHO, sobe as fotos e
+       envia para a curadoria (EM_ANALISE_JURIDICA). Só a curadoria publica.
+       Ela só enxerga e mexe nos itens em que é a titular (primeira atleta). */
+
+    /** Itens da atleta logada, em qualquer status, mais recentes primeiro. */
+    public Flux<ItemAcervoResponseDTO> listarDaAtleta(String atletaId) {
+        return repository.findByAtletasIdsContaining(atletaId)
+                .filter(item -> ehTitular(item, atletaId))
+                .sort(Comparator.comparing(
+                        (ItemAcervo i) -> i.getCriadoEm() == null ? Instant.EPOCH : i.getCriadoEm()).reversed())
+                .map(ItemAcervoResponseDTO::fromModel);
+    }
+
+    public Mono<ItemAcervoResponseDTO> buscarDaAtleta(String itemId, String atletaId) {
+        return itemDaAtleta(itemId, atletaId).map(ItemAcervoResponseDTO::fromModel);
+    }
+
+    public Mono<ItemAcervo> criarPelaAtleta(ItemAcervoCreateDTO dto, String atletaId) {
+        if (dto.tipo() == null)
+            return Mono.error(new IllegalArgumentException("Tipo do item é obrigatório"));
+        if (dto.modalidadeId() == null || dto.modalidadeId().isBlank())
+            return Mono.error(new IllegalArgumentException("Modalidade é obrigatória"));
+        if (dto.titulo() == null || dto.titulo().isBlank())
+            return Mono.error(new IllegalArgumentException("Título é obrigatório"));
+
+        ItemAcervo item = new ItemAcervo();
+        preencherDadosDaAtleta(item, dto, atletaId);
+        item.setStatusBlockchain(StatusBlockchain.NAO_REGISTRADO);
+        item.setCriadoEm(Instant.now());
+        item.setAtualizadoEm(Instant.now());
+
+        return exigirContratoSeLicenciavel(item).flatMap(repository::save);
+    }
+
+    public Mono<ItemAcervo> atualizarPelaAtleta(String itemId, ItemAcervoCreateDTO dto, String atletaId) {
+        if (dto.tipo() == null)
+            return Mono.error(new IllegalArgumentException("Tipo do item é obrigatório"));
+        if (dto.modalidadeId() == null || dto.modalidadeId().isBlank())
+            return Mono.error(new IllegalArgumentException("Modalidade é obrigatória"));
+
+        return itemEmRascunhoDaAtleta(itemId, atletaId)
+                .flatMap(item -> {
+                    preencherDadosDaAtleta(item, dto, atletaId);
+                    item.setAtualizadoEm(Instant.now());
+                    return exigirContratoSeLicenciavel(item).flatMap(repository::save);
+                });
+    }
+
+    public Mono<FotoDTO> adicionarFotoPelaAtleta(String itemId, FilePart file, FotoDTO metadata, String atletaId) {
+        return itemEmRascunhoDaAtleta(itemId, atletaId)
+                .flatMap(item -> adicionarFoto(item.getId(), file, metadata));
+    }
+
+    /** RASCUNHO → EM_ANALISE_JURIDICA. Precisa de ao menos uma foto. */
+    public Mono<ItemAcervo> enviarParaCuradoria(String itemId, String atletaId) {
+        return itemEmRascunhoDaAtleta(itemId, atletaId)
+                .flatMap(item -> {
+                    if (item.getFotos() == null || item.getFotos().isEmpty()) {
+                        return Mono.error(new IllegalStateException(
+                                "Adicione ao menos uma imagem antes de enviar o item para a curadoria."));
+                    }
+                    item.setStatus(StatusItemAcervo.EM_ANALISE_JURIDICA);
+                    item.setAtualizadoEm(Instant.now());
+                    return repository.save(item);
+                });
+    }
+
+    public Mono<Void> removerRascunhoDaAtleta(String itemId, String atletaId) {
+        return itemEmRascunhoDaAtleta(itemId, atletaId).flatMap(repository::delete);
+    }
+
+    private Mono<ItemAcervo> itemDaAtleta(String itemId, String atletaId) {
+        return repository.findById(itemId)
+                .filter(item -> ehTitular(item, atletaId))
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Item não encontrado")));
+    }
+
+    private Mono<ItemAcervo> itemEmRascunhoDaAtleta(String itemId, String atletaId) {
+        return itemDaAtleta(itemId, atletaId)
+                .flatMap(item -> item.getStatus() == StatusItemAcervo.RASCUNHO
+                        ? Mono.just(item)
+                        : Mono.error(new IllegalStateException(
+                                "Este item já foi enviado para a curadoria e não pode mais ser alterado por aqui. "
+                                        + "Fale com a curadoria se precisar de alguma mudança.")));
+    }
+
+    private static boolean ehTitular(ItemAcervo item, String atletaId) {
+        return item.getAtletasIds() != null
+                && !item.getAtletasIds().isEmpty()
+                && atletaId.equals(item.getAtletasIds().get(0));
+    }
+
+    /** Só os campos que a atleta pode definir; status, curador e selo ficam com a curadoria. */
+    private void preencherDadosDaAtleta(ItemAcervo item, ItemAcervoCreateDTO dto, String atletaId) {
+        item.setTitulo(dto.titulo());
+        item.setDescricao(dto.descricao());
+        item.setLocal(dto.local());
+        item.setDataOriginal(dto.dataOriginal());
+        item.setProcedencia(dto.procedencia());
+        item.setCreditoAutoral(dto.fotografoDoador());
+        item.setTipo(dto.tipo());
+        item.setModalidadeId(dto.modalidadeId());
+        item.setAtletasIds(new ArrayList<>(List.of(atletaId)));
+        item.setRestricoesUso(dto.restricoesUso());
+        item.setItemHistorico(false);
+        item.setDominioPublico(false);
+        item.setStatus(StatusItemAcervo.RASCUNHO);
+        // A atleta só indica o desejo de licenciar; preço e publicação ficam com a curadoria.
+        item.setDisponivelParaLicenciamento(Boolean.TRUE.equals(dto.disponivelParaLicenciamento()));
+    }
+
+    /* =====================================================
        UPLOAD COM HASH INSTITUCIONAL
        ===================================================== */
 

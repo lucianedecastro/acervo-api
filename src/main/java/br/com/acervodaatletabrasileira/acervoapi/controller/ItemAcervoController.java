@@ -139,7 +139,7 @@ public class ItemAcervoController {
     )
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN', 'ATLETA', 'FOTOGRAFA')")
+    @PreAuthorize("hasRole('ADMIN')")
     public Mono<ItemAcervo> criar(@RequestBody ItemAcervoCreateDTO dto) {
         return service.criar(dto);
     }
@@ -238,7 +238,7 @@ public class ItemAcervoController {
             security = @SecurityRequirement(name = "bearerAuth")
     )
     @PostMapping(value = "/{id}/fotos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'ATLETA', 'FOTOGRAFA')")
+    @PreAuthorize("hasRole('ADMIN')")
     public Mono<ResponseEntity<FotoDTO>> uploadFoto(
             @PathVariable String id,
             @RequestPart("file") FilePart file,
