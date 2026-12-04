@@ -72,6 +72,28 @@ class SecurityRulesTest {
     }
 
     @Test
+    void pioneirasAdmin_anonimoRecebe401() {
+        client.get().uri("/pioneiras/admin").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void pioneirasAdmin_atletaLogadaRecebe403() {
+        client.mutateWith(mockUser("a@a.com").roles("ATLETA")).get().uri("/pioneiras/admin")
+                .exchange().expectStatus().isForbidden();
+    }
+
+    @Test
+    void atualizarMeuPerfil_anonimoRecebe401() {
+        client.put().uri("/atletas/me").contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
+                .exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void acervoAdmin_anonimoRecebe401() {
+        client.get().uri("/acervo/admin/atleta/a1").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void registerAdmin_atletaLogadaRecebe403() {
         client.mutateWith(mockUser("a@a.com").roles("ATLETA")).post().uri("/auth/register-admin")
                 .contentType(MediaType.APPLICATION_JSON).bodyValue(ADMIN_BODY)
