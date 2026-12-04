@@ -93,4 +93,17 @@ class AutocadastroTest {
         when(atletaService.findById("2")).thenReturn(Mono.just(atleta("2", "Pendente", AtletaService.STATUS_PENDENTE_APROVACAO)));
         client.get().uri("/atletas/2").exchange().expectStatus().isNotFound();
     }
+
+    @Test
+    void uploadAntigoDeContrato_eRecusado() {
+        client.mutateWith(mockUser("adm@a.com").roles("ADMIN")).post()
+                .uri("/atletas/1/documentos?tipo=CONTRATO")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(org.springframework.web.reactive.function.BodyInserters.fromMultipartData(
+                        "file", new org.springframework.core.io.ByteArrayResource("%PDF-1.4".getBytes()) {
+                            @Override public String getFilename() { return "c.pdf"; }
+                        }))
+                .exchange().expectStatus().isBadRequest();
+        verifyNoInteractions(documentoLegalService);
+    }
 }

@@ -247,6 +247,11 @@ public class AtletaController {
             @RequestParam("tipo") DocumentoLegalService.TipoDocumento tipo
     ) {
 
+        if (tipo == DocumentoLegalService.TipoDocumento.CONTRATO) {
+            // O contrato tem fluxo próprio (arquivo privado + validação da curadoria).
+            return Mono.error(new IllegalArgumentException(
+                    "Contratos são enviados por POST /atletas/{id}/contrato e validados pela curadoria"));
+        }
         return documentoLegalService.processarDocumentoLegal(file, id, tipo)
                 .flatMap(metadata -> atletaService.vincularDocumentoLegal(id, metadata, tipo))
                 .map(ResponseEntity::ok)

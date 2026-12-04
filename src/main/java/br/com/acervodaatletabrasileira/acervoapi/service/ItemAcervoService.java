@@ -142,7 +142,7 @@ public class ItemAcervoService {
         item.setCriadoEm(Instant.now());
         item.setAtualizadoEm(Instant.now());
 
-        return repository.save(item);
+        return exigirContratoSeLicenciavel(item).flatMap(repository::save);
     }
 
     /* =====================================================
@@ -170,7 +170,7 @@ public class ItemAcervoService {
                 .flatMap(item -> {
                     preencherDadosComuns(item, dto);
                     item.setAtualizadoEm(Instant.now());
-                    return repository.save(item);
+                    return exigirContratoSeLicenciavel(item).flatMap(repository::save);
                 });
     }
 
@@ -499,6 +499,35 @@ public class ItemAcervoService {
         for (byte b : bytes)
             sb.append(String.format("%02x", b));
         return sb.toString();
+    }
+
+    /* =====================================================
+       REGRA JURÍDICA: SÓ LICENCIA QUEM TEM CONTRATO
+       ===================================================== */
+
+    /**
+     * O acervo é memorial e espaço de pesquisa: expor itens não depende de
+     * contrato. Só OFERECER um item para licenciamento exige que todas as
+     * atletas vinculadas tenham contrato de cessão VALIDADO.
+     * Itens históricos nunca são licenciáveis; domínio público não depende de contrato.
+     */
+    Mono<ItemAcervo> exigirContratoSeLicenciavel(ItemAcervo item) {
+        boolean licenciavel = item.getStatus() == StatusItemAcervo.DISPONIVEL_LICENCIAMENTO
+                || Boolean.TRUE.equals(item.getDisponivelParaLicenciamento());
+        if (!licenciavel || Boolean.TRUE.equals(item.getDominioPublico())
+                || item.getAtletasIds() == null || item.getAtletasIds().isEmpty()) {
+            return Mono.just(item);
+        }
+        return atletaRepository.findAllById(item.getAtletasIds())
+                .filter(atleta -> !atleta.contratoValidado())
+                .map(atleta -> atleta.getNome() == null ? atleta.getId() : atleta.getNome())
+                .collectList()
+                .flatMap(semContrato -> semContrato.isEmpty()
+                        ? Mono.just(item)
+                        : Mono.error(new IllegalStateException(
+                                "Para oferecer este item para licenciamento, o contrato de cessão precisa estar "
+                                        + "validado para: " + String.join(", ", semContrato)
+                                        + ". Sem contrato, publique o item só para consulta.")));
     }
 
     /* =====================================================
