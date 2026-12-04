@@ -115,5 +115,8 @@ public record AtletaFormDTO(
         String fotoDestaqueId,
 
         @Schema(example = "ATIVO")
-        String statusAtleta
+        String statusAtleta,
+
+        @Schema(description = "Marca a atleta como pioneira (seção Pioneiras). Nulo mantém o valor atual.")
+        Boolean pioneira
 ) {}

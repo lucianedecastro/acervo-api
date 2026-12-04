@@ -170,6 +170,7 @@ public class AtletaService {
         atleta.setComissaoPlataformaDiferenciada(dto.comissaoPlataformaDiferenciada());
 
         atleta.setFotoDestaqueUrl(dto.fotoDestaqueId());
+        atleta.setPioneira(Boolean.TRUE.equals(dto.pioneira()));
 
         atleta.setCriadoEm(Instant.now());
         atleta.setAtualizadoEm(Instant.now());
@@ -256,24 +257,32 @@ public class AtletaService {
                         existente.setCategoria(dto.categoria());
                     }
 
-                    existente.setNomeRepresentante(dto.nomeRepresentante());
-                    existente.setCpfRepresentante(dto.cpfRepresentante());
-                    existente.setVinculoRepresentante(dto.vinculoRepresentante());
+                    // O formulário do admin não envia representação, contrato e dados
+                    // financeiros: campo nulo mantém o valor atual, para a edição
+                    // de perfil não apagar o que a atleta ou a curadoria já preencheram.
+                    if (dto.nomeRepresentante() != null) existente.setNomeRepresentante(dto.nomeRepresentante());
+                    if (dto.cpfRepresentante() != null) existente.setCpfRepresentante(dto.cpfRepresentante());
+                    if (dto.vinculoRepresentante() != null) existente.setVinculoRepresentante(dto.vinculoRepresentante());
 
-                    existente.setContratoAssinado(dto.contratoAssinado());
-                    existente.setLinkContratoDigital(dto.linkContratoDigital());
+                    if (dto.contratoAssinado() != null) existente.setContratoAssinado(dto.contratoAssinado());
+                    if (dto.linkContratoDigital() != null) existente.setLinkContratoDigital(dto.linkContratoDigital());
 
-                    existente.setDadosContato(dto.dadosContato());
-                    existente.setTipoChavePix(dto.tipoChavePix());
-                    existente.setChavePix(dto.chavePix());
-                    existente.setBanco(dto.banco());
-                    existente.setAgencia(dto.agencia());
-                    existente.setConta(dto.conta());
-                    existente.setTipoConta(dto.tipoConta());
+                    if (dto.dadosContato() != null) existente.setDadosContato(dto.dadosContato());
+                    if (dto.tipoChavePix() != null) existente.setTipoChavePix(dto.tipoChavePix());
+                    if (dto.chavePix() != null) existente.setChavePix(dto.chavePix());
+                    if (dto.banco() != null) existente.setBanco(dto.banco());
+                    if (dto.agencia() != null) existente.setAgencia(dto.agencia());
+                    if (dto.conta() != null) existente.setConta(dto.conta());
+                    if (dto.tipoConta() != null) existente.setTipoConta(dto.tipoConta());
 
-                    existente.setComissaoPlataformaDiferenciada(dto.comissaoPlataformaDiferenciada());
+                    if (dto.comissaoPlataformaDiferenciada() != null) {
+                        existente.setComissaoPlataformaDiferenciada(dto.comissaoPlataformaDiferenciada());
+                    }
 
-                    existente.setFotoDestaqueUrl(dto.fotoDestaqueId());
+                    if (dto.fotoDestaqueId() != null) existente.setFotoDestaqueUrl(dto.fotoDestaqueId());
+                    if (dto.pioneira() != null) {
+                        existente.setPioneira(dto.pioneira());
+                    }
                     if (dto.statusAtleta() != null && !dto.statusAtleta().isBlank()) {
                         existente.setStatusAtleta(dto.statusAtleta());
                     }
@@ -285,6 +294,18 @@ public class AtletaService {
                             : Mono.just(existente);
 
                     return comSlug.flatMap(atletaRepository::save);
+                });
+    }
+
+    /** Marca ou desmarca a atleta como pioneira (atalho da curadoria). */
+    public Mono<Atleta> definirPioneira(String id, boolean pioneira) {
+        return atletaRepository.findById(id)
+                .switchIfEmpty(Mono.error(new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Atleta não encontrada")))
+                .flatMap(atleta -> {
+                    atleta.setPioneira(pioneira);
+                    atleta.setAtualizadoEm(Instant.now());
+                    return atletaRepository.save(atleta);
                 });
     }
 
