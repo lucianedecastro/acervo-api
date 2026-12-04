@@ -98,6 +98,15 @@ public class ItemAcervo {
     private String documentoDireitosId;
 
     /* =====================================================
+       PESSOAS NA IMAGEM (só pesa para licenciar)
+       ===================================================== */
+
+    /** null = ainda não informado: uso comercial fica bloqueado. */
+    private PresencaImagem presencaImagem;
+
+    private List<PessoaNaImagem> pessoasNaImagem;
+
+    /* =====================================================
        ARQUIVOS DIGITAIS
        ===================================================== */
 
