@@ -5,6 +5,7 @@ import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoCreateDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoResponseDTO;
 import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.service.BlockchainService;
+import br.com.acervodaatletabrasileira.acervoapi.service.ExibicaoPublicaService;
 import br.com.acervodaatletabrasileira.acervoapi.service.ItemAcervoService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,12 +43,19 @@ public class ItemAcervoController {
     private final ItemAcervoService service;
     private final ObjectMapper objectMapper;
     private final BlockchainService blockchainService;
+    private final ExibicaoPublicaService exibicao;
 
     public ItemAcervoController(ItemAcervoService service, ObjectMapper objectMapper,
-                                BlockchainService blockchainService) {
+                                BlockchainService blockchainService, ExibicaoPublicaService exibicao) {
         this.service = service;
         this.objectMapper = objectMapper;
         this.blockchainService = blockchainService;
+        this.exibicao = exibicao;
+    }
+
+    /** Tira da consulta pública os itens de atleta sem contrato validado (quando exigido). */
+    private Flux<ItemAcervoResponseDTO> visiveis(Flux<ItemAcervoResponseDTO> itens) {
+        return exibicao.filtroItem().flatMapMany(filtro -> itens.filter(filtro));
     }
 
     /* =====================================================
@@ -57,13 +65,14 @@ public class ItemAcervoController {
     @Operation(summary = "Lista itens públicos (Históricos e Licenciáveis)")
     @GetMapping
     public Flux<ItemAcervoResponseDTO> listarPublicados() {
-        return service.listarPublicados();
+        return visiveis(service.listarPublicados());
     }
 
     @Operation(summary = "Busca detalhe de um item público")
     @GetMapping("/{id}")
     public Mono<ResponseEntity<ItemAcervoResponseDTO>> buscarPorId(@PathVariable String id) {
-        return service.buscarPublicadoPorId(id)
+        return exibicao.filtroItem()
+                .flatMap(filtro -> service.buscarPublicadoPorId(id).filter(filtro))
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(ResponseEntity.notFound().build());
     }
@@ -71,13 +80,13 @@ public class ItemAcervoController {
     @Operation(summary = "Lista itens públicos de uma atleta")
     @GetMapping("/atleta/{atletaId}")
     public Flux<ItemAcervoResponseDTO> listarPorAtleta(@PathVariable String atletaId) {
-        return service.listarPublicadosPorAtleta(atletaId);
+        return visiveis(service.listarPublicadosPorAtleta(atletaId));
     }
 
     @Operation(summary = "Lista itens públicos por modalidade")
     @GetMapping("/modalidade/{modalidadeId}")
     public Flux<ItemAcervoResponseDTO> listarPorModalidade(@PathVariable String modalidadeId) {
-        return service.listarPublicadosPorModalidade(modalidadeId);
+        return visiveis(service.listarPublicadosPorModalidade(modalidadeId));
     }
 
     /* =====================================================

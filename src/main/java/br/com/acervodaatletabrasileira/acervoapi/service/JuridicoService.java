@@ -55,7 +55,7 @@ public class JuridicoService {
      * Valida se um item do acervo pode ser licenciado.
      * * Regras de Incremento:
      * 1. Se for DOMÍNIO PÚBLICO, o licenciamento é permitido (fins de preservação).
-     * 2. Se houver Atletas vinculadas, TODAS devem ter Contrato Assinado e Identidade Verificada.
+     * 2. Se houver Atletas vinculadas, TODAS devem ter Contrato VALIDADO pela curadoria e Identidade Verificada.
      * 3. Deve haver pelo menos um documento de direitos válido que permita o licenciamento.
      */
     public Mono<Boolean> podeLicenciarItem(String itemAcervoId) {
@@ -106,7 +106,7 @@ public class JuridicoService {
         return atletaRepository.findAllById(atletasIds)
                 .collectList()
                 .map(atletas -> atletas.stream().allMatch(atleta ->
-                        Boolean.TRUE.equals(atleta.getContratoAssinado()) &&
+                        atleta.contratoValidado() &&
                                 atleta.getStatusVerificacao() == Atleta.StatusVerificacao.VERIFICADO
                 ));
     }

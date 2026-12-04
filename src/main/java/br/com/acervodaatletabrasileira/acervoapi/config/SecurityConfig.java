@@ -175,6 +175,12 @@ public class SecurityConfig {
                     // Autoatualização da atleta logada: precisa vir antes do PUT /atletas/** (ADMIN).
                     exchanges.pathMatchers(HttpMethod.PUT, "/atletas/me").hasRole("ATLETA");
 
+                    // Contrato de cessão: a atleta lê e envia o próprio; a curadoria
+                    // lê, envia, valida e sela o de qualquer atleta. Antes do GET
+                    // público de /atletas/**, senão o contrato ficaria aberto.
+                    exchanges.pathMatchers("/atletas/me/contrato", "/atletas/me/contrato/**").hasRole("ATLETA");
+                    exchanges.pathMatchers("/atletas/*/contrato", "/atletas/*/contrato/**").hasRole("ADMIN");
+
                     exchanges.pathMatchers(HttpMethod.GET,
                             "/modalidades/**",
                             "/atletas/**",

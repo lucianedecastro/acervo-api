@@ -33,7 +33,7 @@ class MarcoPioneiroServiceTest {
     void setUp() {
         when(atletas.findById(any(String.class))).thenReturn(Mono.empty());
         when(marcos.save(any(MarcoPioneiro.class))).thenAnswer(i -> Mono.just(i.getArgument(0)));
-        service = new MarcoPioneiroService(marcos, atletas, itens, null);
+        service = new MarcoPioneiroService(marcos, atletas, itens, null, null);
     }
 
     private static Atleta atleta(String id, String statusAtleta) {

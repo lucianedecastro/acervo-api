@@ -156,8 +156,8 @@ public class AtletaService {
         atleta.setCpfRepresentante(dto.cpfRepresentante());
         atleta.setVinculoRepresentante(dto.vinculoRepresentante());
 
-        atleta.setContratoAssinado(dto.contratoAssinado());
-        atleta.setLinkContratoDigital(dto.linkContratoDigital());
+        // Contrato não vem do formulário: só o fluxo de envio + validação
+        // (ContratoAtletaService) marca o contrato como assinado.
 
         atleta.setDadosContato(dto.dadosContato());
         atleta.setTipoChavePix(dto.tipoChavePix());
@@ -264,8 +264,6 @@ public class AtletaService {
                     if (dto.cpfRepresentante() != null) existente.setCpfRepresentante(dto.cpfRepresentante());
                     if (dto.vinculoRepresentante() != null) existente.setVinculoRepresentante(dto.vinculoRepresentante());
 
-                    if (dto.contratoAssinado() != null) existente.setContratoAssinado(dto.contratoAssinado());
-                    if (dto.linkContratoDigital() != null) existente.setLinkContratoDigital(dto.linkContratoDigital());
 
                     if (dto.dadosContato() != null) existente.setDadosContato(dto.dadosContato());
                     if (dto.tipoChavePix() != null) existente.setTipoChavePix(dto.tipoChavePix());
@@ -474,10 +472,8 @@ public class AtletaService {
                 .flatMap(atleta -> {
 
                     if (tipo == DocumentoLegalService.TipoDocumento.CONTRATO) {
-                        atleta.setLinkContratoDigital(metadata.getUrl());
-                        atleta.setContratoGestaoHash(metadata.getHashIntegridade());
-                        atleta.setContratoAssinado(true);
-                        atleta.setDataAssinaturaContrato(Instant.now());
+                        return Mono.error(new IllegalArgumentException(
+                                "Contratos são enviados por POST /atletas/{id}/contrato e validados pela curadoria"));
                     } else {
                         atleta.setDocumentoIdentidadeUrl(metadata.getUrl());
                         atleta.setScoreValidacaoDocumento("AGUARDANDO_ANALISE");

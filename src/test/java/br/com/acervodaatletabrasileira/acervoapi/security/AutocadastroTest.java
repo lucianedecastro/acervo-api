@@ -25,7 +25,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockUser;
 
 @WebFluxTest(controllers = AtletaController.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class, GlobalExceptionHandler.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class, GlobalExceptionHandler.class,
+        br.com.acervodaatletabrasileira.acervoapi.service.ExibicaoPublicaService.class})
 class AutocadastroTest {
 
     @Autowired WebTestClient client;
@@ -34,6 +35,20 @@ class AutocadastroTest {
     @MockBean JwtService jwtService;
     @MockBean AtletaService atletaService;
     @MockBean DocumentoLegalService documentoLegalService;
+    @MockBean br.com.acervodaatletabrasileira.acervoapi.repository.ConfiguracaoJuridicaRepository configuracaoJuridicaRepository;
+    @MockBean br.com.acervodaatletabrasileira.acervoapi.repository.AtletaRepository atletaRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void semExigenciaDeContrato() {
+        when(configuracaoJuridicaRepository.findById(any(String.class))).thenReturn(Mono.empty());
+    }
+
+    private void exigirContrato() {
+        br.com.acervodaatletabrasileira.acervoapi.model.ConfiguracaoJuridica c =
+                br.com.acervodaatletabrasileira.acervoapi.model.ConfiguracaoJuridica.padrao();
+        c.setExigirContratoParaExibicao(true);
+        when(configuracaoJuridicaRepository.findById(any(String.class))).thenReturn(Mono.just(c));
+    }
 
     private static Atleta atleta(String id, String nome, String statusAtleta) {
         Atleta a = new Atleta();
@@ -92,5 +107,50 @@ class AutocadastroTest {
     void perfilPendente_publicoRecebe404() {
         when(atletaService.findById("2")).thenReturn(Mono.just(atleta("2", "Pendente", AtletaService.STATUS_PENDENTE_APROVACAO)));
         client.get().uri("/atletas/2").exchange().expectStatus().isNotFound();
+    }
+
+    @Test
+    void exigenciaLigada_listaPublicaSoMostraContratoValidado() {
+        exigirContrato();
+        Atleta validada = atleta("1", "Validada", "ATIVO");
+        validada.setStatusContrato(Atleta.StatusContrato.VALIDADO);
+        Atleta legado = atleta("2", "Legado", "ATIVO");
+        legado.setContratoAssinado(true); // fluxo antigo: marcado sem validação
+        legado.setLinkContratoDigital("https://res.cloudinary.com/x.pdf");
+        when(atletaService.findAll()).thenReturn(Flux.just(validada, legado, atleta("3", "Sem", "ATIVO")));
+
+        client.get().uri("/atletas").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.length()").isEqualTo(1)
+                .jsonPath("$[0].nome").isEqualTo("Validada");
+    }
+
+    @Test
+    void exigenciaLigada_adminContinuaVendoTodas() {
+        exigirContrato();
+        when(atletaService.findAll()).thenReturn(Flux.just(atleta("1", "A", "ATIVO"), atleta("2", "B", "ATIVO")));
+
+        client.mutateWith(mockUser("adm@a.com").roles("ADMIN")).get().uri("/atletas")
+                .exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.length()").isEqualTo(2);
+    }
+
+    @Test
+    void exigenciaLigada_perfilSemContratoRecebe404() {
+        exigirContrato();
+        when(atletaService.findById("3")).thenReturn(Mono.just(atleta("3", "Sem", "ATIVO")));
+        client.get().uri("/atletas/3").exchange().expectStatus().isNotFound();
+    }
+
+    @Test
+    void uploadAntigoDeContrato_eRecusado() {
+        client.mutateWith(mockUser("adm@a.com").roles("ADMIN")).post()
+                .uri("/atletas/1/documentos?tipo=CONTRATO")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(org.springframework.web.reactive.function.BodyInserters.fromMultipartData(
+                        "file", new org.springframework.core.io.ByteArrayResource("%PDF-1.4".getBytes()) {
+                            @Override public String getFilename() { return "c.pdf"; }
+                        }))
+                .exchange().expectStatus().isBadRequest();
+        verifyNoInteractions(documentoLegalService);
     }
 }

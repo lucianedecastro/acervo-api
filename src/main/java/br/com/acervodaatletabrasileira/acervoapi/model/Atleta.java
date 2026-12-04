@@ -64,10 +64,40 @@ public class Atleta {
        GESTÃO JURÍDICA E CONTRATUAL
        ===================================================== */
 
+    /**
+     * true só quando a curadoria VALIDOU o contrato (statusContrato = VALIDADO).
+     * Mantido para compatibilidade com telas e regras antigas.
+     */
     private Boolean contratoAssinado = false;
     private String linkContratoDigital;
     private String contratoGestaoHash;
     private Instant dataAssinaturaContrato;
+
+    /** Ciclo do contrato de cessão: enviado → validado/recusado pela curadoria. */
+    private StatusContrato statusContrato;
+    /** public_id do PDF no storage privado (Cloudinary, type=private). */
+    private String contratoArquivoId;
+    private Instant contratoEnviadoEm;
+    /** "ATLETA" ou e-mail do admin que enviou. */
+    private String contratoEnviadoPor;
+    private TipoAssinaturaContrato tipoAssinaturaContrato;
+    private String contratoValidadoPor;
+    private Instant contratoValidadoEm;
+    private String motivoRecusaContrato;
+    /** Resultado da conferência automática do PDF (apoio; não substitui o ITI). */
+    private ConferenciaAssinatura conferenciaContrato;
+    /** Quem assinou: a própria atleta ou o espólio / representante legal. */
+    private SignatarioContrato contratoSignatario;
+    private String contratoNomeSignatario;
+    private String contratoVinculoSignatario;
+
+    /** Selo do contrato validado na blockchain (hash do PDF). */
+    private StatusBlockchain contratoStatusBlockchain;
+    private String contratoBlockchainTxId;
+    private String contratoBlockchainHashRegistrado;
+    private String contratoBlockchainRede;
+    private String contratoBlockchainExplorerUrl;
+    private Instant contratoBlockchainRegistradoEm;
     private Boolean permissaoUploadTerceiros = false;
 
     /* =====================================================
@@ -174,9 +204,54 @@ public class Atleta {
         private String grauParentesco;
     }
 
+    /** Uma assinatura digital encontrada no PDF do contrato. */
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class AssinaturaEncontrada {
+        private String signatario;
+        private String emissor;
+        private Instant assinadaEm;
+        /** GOV_BR, E_CPF ou E_CNPJ quando dá para deduzir pelo certificado. */
+        private TipoAssinaturaContrato tipoProvavel;
+        /** A assinatura confere com o conteúdo que ela cobre. */
+        private boolean integra;
+        /** A assinatura cobre o arquivo inteiro (nada foi acrescentado depois). */
+        private boolean cobreDocumentoInteiro;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ConferenciaAssinatura {
+        private boolean pdfValido;
+        private List<AssinaturaEncontrada> assinaturas;
+        private String observacao;
+        private Instant conferidoEm;
+    }
+
     /* =====================================================
        ENUMS
        ===================================================== */
+
+    public enum StatusContrato {
+        NAO_ENVIADO,
+        AGUARDANDO_VALIDACAO,
+        VALIDADO,
+        RECUSADO
+    }
+
+    public enum SignatarioContrato {
+        TITULAR,
+        REPRESENTANTE_LEGAL,
+        ESPOLIO
+    }
+
+    public enum TipoAssinaturaContrato {
+        GOV_BR,
+        E_CPF,
+        E_CNPJ
+    }
 
     public enum CategoriaAtleta {
         HISTORICA, ATIVA, ESPOLIO
@@ -200,6 +275,22 @@ public class Atleta {
     /* =====================================================
        REGRAS DE NEGÓCIO
        ===================================================== */
+
+    /**
+     * Status do contrato considerando registros antigos: quem tinha arquivo
+     * enviado pelo fluxo anterior (sem validação) fica aguardando validação.
+     */
+    public StatusContrato statusContratoEfetivo() {
+        if (this.statusContrato != null) return this.statusContrato;
+        return (this.linkContratoDigital != null && !this.linkContratoDigital.isBlank())
+                || (this.contratoArquivoId != null && !this.contratoArquivoId.isBlank())
+                ? StatusContrato.AGUARDANDO_VALIDACAO
+                : StatusContrato.NAO_ENVIADO;
+    }
+
+    public boolean contratoValidado() {
+        return statusContratoEfetivo() == StatusContrato.VALIDADO;
+    }
 
     /**
      * Indica se a atleta pode gerar receita.
