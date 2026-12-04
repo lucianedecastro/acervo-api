@@ -1,5 +1,6 @@
 package br.com.acervodaatletabrasileira.acervoapi.dto;
 
+import br.com.acervodaatletabrasileira.acervoapi.model.FotoAcervo;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
@@ -55,6 +56,20 @@ public record FotoDTO(
     /**
      * Criação de DTO após upload simples (Cloudinary)
      */
+    public static FotoDTO fromAcervo(FotoAcervo foto) {
+        return new FotoDTO(
+                null,
+                foto.getPublicId(),
+                foto.getVersion(),
+                foto.getLegenda(),
+                foto.isDestaque(),
+                null,
+                null,
+                foto.getAutorNomePublico(),
+                foto.isLicenciamentoPermitido()
+        );
+    }
+
     public static FotoDTO fromUpload(
             String url,
             String publicId,

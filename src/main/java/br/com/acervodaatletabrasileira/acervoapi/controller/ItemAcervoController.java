@@ -80,13 +80,23 @@ public class ItemAcervoController {
 
     @Operation(
             summary = "Lista todos os itens (Dashboard Admin)",
-            description = "Retorna os itens visíveis. Endpoint administrativo temporário.",
+            description = "Retorna os itens em qualquer status, inclusive RASCUNHO e ARQUIVADO.",
             security = @SecurityRequirement(name = "bearerAuth")
     )
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')")
     public Flux<ItemAcervoResponseDTO> listarAdmin() {
-        return service.listarPublicados();
+        return service.listarTodosAdmin();
+    }
+
+    @Operation(
+            summary = "Lista os itens de uma atleta em qualquer status (curadoria)",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @GetMapping("/admin/atleta/{atletaId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Flux<ItemAcervoResponseDTO> listarPorAtletaAdmin(@PathVariable String atletaId) {
+        return service.listarPorAtletaAdmin(atletaId);
     }
 
     @Operation(

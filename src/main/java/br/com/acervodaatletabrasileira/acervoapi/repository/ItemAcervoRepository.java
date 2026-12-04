@@ -65,6 +65,11 @@ public interface ItemAcervoRepository extends ReactiveMongoRepository<ItemAcervo
             StatusItemAcervo status
     );
 
+    Flux<ItemAcervo> findByModalidadeIdAndStatusIn(
+            String modalidadeId,
+            Collection<StatusItemAcervo> statuses
+    );
+
     /* =====================================================
        LICENCIAMENTO / MARKETPLACE
        ===================================================== */

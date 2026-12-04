@@ -1,12 +1,15 @@
 package br.com.acervodaatletabrasileira.acervoapi.service;
 
+import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaAutoAtualizacaoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaFormDTO;
+import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoResponseDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPerfilDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaRegistroDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPublicoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.SubcontaPagamentoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta;
 import br.com.acervodaatletabrasileira.acervoapi.model.FotoPerfilAtleta;
+import br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.repository.AtletaRepository;
 import br.com.acervodaatletabrasileira.acervoapi.repository.ItemAcervoRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -52,8 +55,13 @@ public class AtletaService {
         this.contaEmailService = contaEmailService;
     }
 
+    /**
+     * Perfil aparece ao público quando não está aguardando aprovação
+     * nem foi rejeitado pela curadoria.
+     */
     public static boolean isPublicavel(Atleta atleta) {
-        return !STATUS_PENDENTE_APROVACAO.equals(atleta.getStatusAtleta());
+        return !STATUS_PENDENTE_APROVACAO.equals(atleta.getStatusAtleta())
+                && atleta.getStatusVerificacao() != Atleta.StatusVerificacao.REJEITADO;
     }
 
     /* ==========================
@@ -72,7 +80,10 @@ public class AtletaService {
         return atletaRepository.findBySlug(slug)
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada com o slug: " + slug)))
                 .flatMap(atleta ->
-                        acervoRepository.findByAtletasIdsContaining(atleta.getId())
+                        // Só itens visíveis ao público, já como DTO (sem campos internos)
+                        acervoRepository.findByAtletasIdsContainingAndStatusIn(
+                                        atleta.getId(), StatusItemAcervo.statusPublicos())
+                                .map(ItemAcervoResponseDTO::fromModel)
                                 .collectList()
                                 .map(itens -> new AtletaPerfilDTO(
                                         AtletaPublicoDTO.fromModel(atleta),
@@ -103,13 +114,35 @@ public class AtletaService {
 
     public Mono<Atleta> create(AtletaFormDTO dto) {
 
+        if (dto.nome() == null || dto.nome().isBlank()) {
+            return Mono.error(new IllegalArgumentException("Nome é obrigatório"));
+        }
+
+        // Atletas históricas podem não ter CPF/e-mail: guardamos null (não ""),
+        // e só checamos duplicidade quando o dado foi informado.
+        String email = vazioParaNull(dto.email());
+        if (email != null) email = email.toLowerCase(Locale.ROOT);
+        String cpf = vazioParaNull(dto.cpf() == null ? null : dto.cpf().replaceAll("\\D", ""));
+
+        Mono<Void> emailLivre = email != null ? contaEmailService.garantirEmailLivre(email) : Mono.empty();
+        Mono<Void> cpfLivre = cpf != null ? garantirCpfLivre(cpf) : Mono.empty();
+        final String emailFinal = email;
+
+        return emailLivre
+                .then(cpfLivre)
+                .then(slugUnico(dto.nome().trim()))
+                .flatMap(slug -> salvarNova(dto, slug, emailFinal, cpf));
+    }
+
+    private Mono<Atleta> salvarNova(AtletaFormDTO dto, String slug, String email, String cpf) {
+
         Atleta atleta = new Atleta();
 
-        atleta.setNome(dto.nome());
+        atleta.setNome(dto.nome().trim());
         atleta.setNomeSocial(dto.nomeSocial());
-        atleta.setSlug(generateSlug(dto.nome()));
-        atleta.setCpf(dto.cpf());
-        atleta.setEmail(dto.email());
+        atleta.setSlug(slug);
+        atleta.setCpf(cpf);
+        atleta.setEmail(email);
 
         if (dto.senha() != null && !dto.senha().isBlank()) {
             atleta.setSenha(passwordEncoder.encode(dto.senha()));
@@ -206,11 +239,11 @@ public class AtletaService {
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada")))
                 .flatMap(existente -> {
 
-                    if (!existente.getNome().equalsIgnoreCase(dto.nome())) {
-                        existente.setSlug(generateSlug(dto.nome()));
+                    // O slug é o endereço público do perfil: não muda quando o nome é
+                    // editado, para não quebrar links já compartilhados.
+                    if (dto.nome() != null && !dto.nome().isBlank()) {
+                        existente.setNome(dto.nome().trim());
                     }
-
-                    existente.setNome(dto.nome());
                     existente.setNomeSocial(dto.nomeSocial());
 
                     if (dto.senha() != null && !dto.senha().isBlank()) {
@@ -219,7 +252,9 @@ public class AtletaService {
 
                     existente.setModalidadesIds(dto.modalidades());
                     existente.setBiografia(dto.biografia());
-                    existente.setCategoria(dto.categoria());
+                    if (dto.categoria() != null) {
+                        existente.setCategoria(dto.categoria());
+                    }
 
                     existente.setNomeRepresentante(dto.nomeRepresentante());
                     existente.setCpfRepresentante(dto.cpfRepresentante());
@@ -239,12 +274,55 @@ public class AtletaService {
                     existente.setComissaoPlataformaDiferenciada(dto.comissaoPlataformaDiferenciada());
 
                     existente.setFotoDestaqueUrl(dto.fotoDestaqueId());
-                    existente.setStatusAtleta(dto.statusAtleta());
+                    if (dto.statusAtleta() != null && !dto.statusAtleta().isBlank()) {
+                        existente.setStatusAtleta(dto.statusAtleta());
+                    }
 
                     existente.setAtualizadoEm(Instant.now());
 
-                    return atletaRepository.save(existente);
+                    Mono<Atleta> comSlug = existente.getSlug() == null || existente.getSlug().isBlank()
+                            ? slugUnico(existente.getNome()).map(slug -> { existente.setSlug(slug); return existente; })
+                            : Mono.just(existente);
+
+                    return comSlug.flatMap(atletaRepository::save);
                 });
+    }
+
+    /* ==========================
+       AUTOATUALIZAÇÃO (ATLETA LOGADA)
+       ========================== */
+
+    /**
+     * A atleta logada atualiza apenas os campos de AtletaAutoAtualizacaoDTO.
+     * Identidade, categoria, status, contrato e comissão continuam com a curadoria.
+     */
+    public Mono<Atleta> atualizarMeuPerfil(String identificador, AtletaAutoAtualizacaoDTO dto) {
+        return atletaRepository.findById(identificador)
+                .switchIfEmpty(atletaRepository.findByEmail(identificador))
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada")))
+                .flatMap(atleta -> {
+                    atleta.setNomeSocial(vazioParaNull(dto.nomeSocial()));
+                    atleta.setBiografia(dto.biografia());
+                    if (dto.modalidades() != null) {
+                        atleta.setModalidadesIds(dto.modalidades());
+                    }
+                    atleta.setNomeRepresentante(vazioParaNull(dto.nomeRepresentante()));
+                    atleta.setCpfRepresentante(vazioParaNull(dto.cpfRepresentante()));
+                    atleta.setVinculoRepresentante(vazioParaNull(dto.vinculoRepresentante()));
+                    atleta.setDadosContato(vazioParaNull(dto.dadosContato()));
+                    atleta.setTipoChavePix(dto.tipoChavePix());
+                    atleta.setChavePix(vazioParaNull(dto.chavePix()));
+                    atleta.setBanco(vazioParaNull(dto.banco()));
+                    atleta.setAgencia(vazioParaNull(dto.agencia()));
+                    atleta.setConta(vazioParaNull(dto.conta()));
+                    atleta.setTipoConta(vazioParaNull(dto.tipoConta()));
+                    atleta.setAtualizadoEm(Instant.now());
+                    return atletaRepository.save(atleta);
+                });
+    }
+
+    private static String vazioParaNull(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     /* ==========================
@@ -394,8 +472,20 @@ public class AtletaService {
        UTIL (GERADOR DE SLUG)
        ========================== */
 
+    /**
+     * Remove a atleta. Se ainda houver itens do acervo vinculados, recusa com 409:
+     * apagar deixaria itens apontando para uma atleta que não existe mais.
+     */
     public Mono<Void> deleteById(String id) {
-        return atletaRepository.deleteById(id);
+        return atletaRepository.findById(id)
+                .switchIfEmpty(Mono.error(new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Atleta não encontrada")))
+                .flatMap(atleta -> acervoRepository.countByAtletasIdsContaining(id))
+                .flatMap(qtd -> qtd > 0
+                        ? Mono.<Void>error(new org.springframework.web.server.ResponseStatusException(
+                                org.springframework.http.HttpStatus.CONFLICT,
+                                "Esta atleta tem " + qtd + " item(ns) no acervo. Remova ou desvincule os itens antes de excluir."))
+                        : atletaRepository.deleteById(id));
     }
 
     private String generateSlug(String input) {

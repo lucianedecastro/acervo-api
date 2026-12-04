@@ -67,25 +67,25 @@ public class ItemAcervoService {
 
     public Flux<ItemAcervoResponseDTO> listarPublicados() {
         return repository.findByStatusIn(STATUS_PUBLICOS)
-                .map(this::toResponseDTO);
+                .map(ItemAcervoResponseDTO::fromModel);
     }
 
     public Mono<ItemAcervoResponseDTO> buscarPublicadoPorId(String id) {
         return repository.findById(id)
                 .filter(item -> STATUS_PUBLICOS.contains(item.getStatus()))
-                .map(this::toResponseDTO);
+                .map(ItemAcervoResponseDTO::fromModel);
     }
 
     public Flux<ItemAcervoResponseDTO> listarPublicadosPorAtleta(String atletaId) {
         return repository
                 .findByAtletasIdsContainingAndStatusIn(atletaId, STATUS_PUBLICOS)
-                .map(this::toResponseDTO);
+                .map(ItemAcervoResponseDTO::fromModel);
     }
 
     public Flux<ItemAcervoResponseDTO> listarPublicadosPorModalidade(String modalidadeId) {
         return repository
-                .findByModalidadeIdAndStatus(modalidadeId, StatusItemAcervo.PUBLICADO)
-                .map(this::toResponseDTO);
+                .findByModalidadeIdAndStatusIn(modalidadeId, STATUS_PUBLICOS)
+                .map(ItemAcervoResponseDTO::fromModel);
     }
 
     /* =====================================================
@@ -97,9 +97,21 @@ public class ItemAcervoService {
      * Diferente de buscarPublicadoPorId, não filtra por status —
      * necessário para curadoria de itens em RASCUNHO/ARQUIVADO.
      */
+    /** Todos os itens, em qualquer status — painel de curadoria. */
+    public Flux<ItemAcervoResponseDTO> listarTodosAdmin() {
+        return repository.findAll()
+                .map(ItemAcervoResponseDTO::fromModel);
+    }
+
+    /** Itens de uma atleta em qualquer status — painel de curadoria. */
+    public Flux<ItemAcervoResponseDTO> listarPorAtletaAdmin(String atletaId) {
+        return repository.findByAtletasIdsContaining(atletaId)
+                .map(ItemAcervoResponseDTO::fromModel);
+    }
+
     public Mono<ItemAcervoResponseDTO> buscarPorIdAdmin(String id) {
         return repository.findById(id)
-                .map(this::toResponseDTO);
+                .map(ItemAcervoResponseDTO::fromModel);
     }
 
     /* =====================================================
@@ -310,7 +322,7 @@ public class ItemAcervoService {
                                     item.setAtualizadoEm(Instant.now());
 
                                     return repository.save(item)
-                                            .thenReturn(toFotoDTO(foto));
+                                            .thenReturn(FotoDTO.fromAcervo(foto));
                                 })
                 );
     }
@@ -338,48 +350,6 @@ public class ItemAcervoService {
     /* =====================================================
        MAPEAMENTOS
        ===================================================== */
-
-    private FotoDTO toFotoDTO(FotoAcervo foto) {
-        return new FotoDTO(
-                null,
-                foto.getPublicId(),
-                foto.getVersion(),
-                foto.getLegenda(),
-                foto.isDestaque(),
-                null,
-                null,
-                foto.getAutorNomePublico(),
-                foto.isLicenciamentoPermitido()
-        );
-    }
-
-    private ItemAcervoResponseDTO toResponseDTO(ItemAcervo item) {
-        return new ItemAcervoResponseDTO(
-                item.getId(),
-                item.getTitulo(),
-                item.getDescricao(),
-                item.getLocal(),
-                item.getDataOriginal(),
-                item.getProcedencia(),
-                item.getCreditoAutoral(),
-                item.getFontePesquisa(),
-                item.getLinkFontePesquisa(),
-                item.getDominioPublico(),
-                item.getBlockchainTxId(),
-                item.getDataRegistroBlockchain(),
-                item.getTipo(),
-                item.getStatus(),
-                item.getPrecoBaseLicenciamento(),
-                item.getDisponivelParaLicenciamento(),
-                item.getItemHistorico(),
-                item.getModalidadeId(),
-                item.getAtletasIds(),
-                item.getFotos() == null ? List.of()
-                        : item.getFotos().stream().map(this::toFotoDTO).toList(),
-                item.getCriadoEm(),
-                item.getAtualizadoEm()
-        );
-    }
 
     private void preencherDadosComuns(ItemAcervo item, ItemAcervoCreateDTO dto) {
 

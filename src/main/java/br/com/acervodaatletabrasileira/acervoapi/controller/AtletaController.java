@@ -1,6 +1,7 @@
 package br.com.acervodaatletabrasileira.acervoapi.controller;
 
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaFormDTO;
+import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaAutoAtualizacaoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPerfilDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPublicoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaRegistroDTO;
@@ -63,6 +64,19 @@ public class AtletaController {
                 .switchIfEmpty(atletaService.findByEmail(identificador))
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+    }
+
+    @Operation(
+            summary = "A atleta logada atualiza o próprio perfil",
+            description = "Só biografia, nome social, modalidades, contato, representação e dados de recebimento. " +
+                    "Identidade, categoria, status e contrato continuam com a curadoria.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @PreAuthorize("hasRole('ATLETA')")
+    @PutMapping("/me")
+    public Mono<Atleta> atualizarMeuPerfil(Principal principal,
+                                           @Valid @RequestBody AtletaAutoAtualizacaoDTO dto) {
+        return atletaService.atualizarMeuPerfil(principal.getName().trim(), dto);
     }
 
     /* =====================================================
@@ -197,8 +211,7 @@ public class AtletaController {
     @DeleteMapping("/{id}")
     public Mono<ResponseEntity<Void>> remover(@PathVariable String id) {
         return atletaService.deleteById(id)
-                .then(Mono.just(new ResponseEntity<Void>(HttpStatus.NO_CONTENT)))
-                .onErrorResume(e -> Mono.just(new ResponseEntity<Void>(HttpStatus.UNAUTHORIZED)));
+                .then(Mono.just(new ResponseEntity<Void>(HttpStatus.NO_CONTENT)));
     }
 
     /* =====================================================

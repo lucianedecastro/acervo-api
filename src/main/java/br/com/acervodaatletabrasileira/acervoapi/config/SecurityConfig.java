@@ -171,6 +171,9 @@ public class SecurityConfig {
                     // senão a rota privada da fotógrafa logada ficaria pública.
                     exchanges.pathMatchers(HttpMethod.GET, "/fotografas/me").hasRole("FOTOGRAFA");
 
+                    // Autoatualização da atleta logada: precisa vir antes do PUT /atletas/** (ADMIN).
+                    exchanges.pathMatchers(HttpMethod.PUT, "/atletas/me").hasRole("ATLETA");
+
                     exchanges.pathMatchers(HttpMethod.GET,
                             "/modalidades/**",
                             "/atletas/**",
