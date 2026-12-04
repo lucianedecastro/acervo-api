@@ -185,6 +185,10 @@ public class SecurityConfig {
                     exchanges.pathMatchers("/atletas/me/autorizacoes-imagem", "/atletas/me/autorizacoes-imagem/**")
                             .hasRole("ATLETA");
 
+                    // "Meu acervo": a atleta cadastra e envia os próprios itens.
+                    // Antes do GET público e das escritas de /atletas/** (ADMIN).
+                    exchanges.pathMatchers("/atletas/me/acervo", "/atletas/me/acervo/**").hasRole("ATLETA");
+
                     exchanges.pathMatchers(HttpMethod.GET,
                             "/modalidades/**",
                             "/atletas/**",
