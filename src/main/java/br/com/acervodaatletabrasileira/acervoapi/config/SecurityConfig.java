@@ -192,15 +192,15 @@ public class SecurityConfig {
                 /* ==========================
                    6. EXTRATO E LICENCIAMENTO
                    ========================== */
+                    // Extratos: a atleta só lê o próprio (checado no LicenciamentoService).
                     exchanges.pathMatchers(
                             "/licenciamento/extrato/atleta/**",
-                            "/licenciamento/simular",
-                            "/licenciamento/efetivar"
+                            "/licenciamento/extrato/consolidado/**",
+                            "/licenciamento/simular"
                     ).hasAnyRole("ATLETA", "ADMIN");
 
-                    exchanges.pathMatchers(
-                            "/licenciamento/extrato/consolidado/**"
-                    ).hasRole("ADMIN");
+                    // Efetivar gera cobrança real no gateway: exclusivo do admin.
+                    exchanges.pathMatchers("/licenciamento/efetivar").hasRole("ADMIN");
 
                 /* ==========================
                    8. ESCRITA (PROTEGIDA)

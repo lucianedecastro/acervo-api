@@ -81,7 +81,9 @@ public class LicenciamentoController {
     )
     @PostMapping("/efetivar")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN', 'ATLETA')")
+    // Só o admin: a proposta traz itemAcervoId/atletaId livres, então uma
+    // atleta logada poderia gerar cobranças em nome de qualquer outra.
+    @PreAuthorize("hasRole('ADMIN')")
     public Mono<TransacaoResponseDTO> efetivarLicenciamento(
             @Valid @RequestBody PropostaLicenciamentoDTO proposta
     ) {

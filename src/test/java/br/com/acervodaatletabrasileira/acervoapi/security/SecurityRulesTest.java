@@ -4,10 +4,12 @@ import br.com.acervodaatletabrasileira.acervoapi.config.JwtAuthFilter;
 import br.com.acervodaatletabrasileira.acervoapi.config.SecurityConfig;
 import br.com.acervodaatletabrasileira.acervoapi.controller.AsaasWebhookController;
 import br.com.acervodaatletabrasileira.acervoapi.controller.AuthController;
+import br.com.acervodaatletabrasileira.acervoapi.controller.LicenciamentoController;
 import br.com.acervodaatletabrasileira.acervoapi.controller.ModalidadeController;
 import br.com.acervodaatletabrasileira.acervoapi.service.AsaasWebhookService;
 import br.com.acervodaatletabrasileira.acervoapi.service.AuthService;
 import br.com.acervodaatletabrasileira.acervoapi.service.JwtService;
+import br.com.acervodaatletabrasileira.acervoapi.service.LicenciamentoService;
 import br.com.acervodaatletabrasileira.acervoapi.service.ModalidadeService;
 import br.com.acervodaatletabrasileira.acervoapi.service.UserDetailsServiceImpl;
 import br.com.acervodaatletabrasileira.acervoapi.service.UsuarioAdminService;
@@ -26,7 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockUser;
 
-@WebFluxTest(controllers = {AuthController.class, ModalidadeController.class, AsaasWebhookController.class})
+@WebFluxTest(controllers = {AuthController.class, ModalidadeController.class, AsaasWebhookController.class, LicenciamentoController.class})
 @Import({SecurityConfig.class, JwtAuthFilter.class})
 @TestPropertySource(properties = {
         "app.admin.register-enabled=false",
@@ -43,6 +45,7 @@ class SecurityRulesTest {
     @MockBean UsuarioAdminService usuarioAdminService;
     @MockBean ModalidadeService modalidadeService;
     @MockBean AsaasWebhookService webhookService;
+    @MockBean LicenciamentoService licenciamentoService;
 
     private static final String ADMIN_BODY = "{\"email\":\"x@x.com\",\"senha\":\"123456\"}";
 
@@ -130,6 +133,31 @@ class SecurityRulesTest {
     void modalidadesAdmin_adminRecebe200() {
         when(modalidadeService.findAll()).thenReturn(Flux.empty());
         client.mutateWith(mockUser("adm@a.com").roles("ADMIN")).get().uri("/modalidades/admin")
+                .exchange().expectStatus().isOk();
+    }
+
+    private static final String PROPOSTA_BODY = "{\"itemAcervoId\":\"i1\",\"atletaId\":\"a1\"}";
+
+    @Test
+    void efetivarLicenciamento_atletaLogadaRecebe403() {
+        client.mutateWith(mockUser("a@a.com").roles("ATLETA")).post().uri("/licenciamento/efetivar")
+                .contentType(MediaType.APPLICATION_JSON).bodyValue(PROPOSTA_BODY)
+                .exchange().expectStatus().isForbidden();
+    }
+
+    @Test
+    void efetivarLicenciamento_adminPassa() {
+        when(licenciamentoService.efetivarLicenciamento(any())).thenReturn(Mono.empty());
+        client.mutateWith(mockUser("adm@a.com").roles("ADMIN")).post().uri("/licenciamento/efetivar")
+                .contentType(MediaType.APPLICATION_JSON).bodyValue(PROPOSTA_BODY)
+                .exchange().expectStatus().isCreated();
+    }
+
+    @Test
+    void extratoConsolidado_atletaLogadaPassaPelaSeguranca() {
+        when(licenciamentoService.garantirAcessoAoExtrato(any(), any())).thenReturn(Mono.empty());
+        when(licenciamentoService.gerarExtratoConsolidado(any())).thenReturn(Mono.empty());
+        client.mutateWith(mockUser("a@a.com").roles("ATLETA")).get().uri("/licenciamento/extrato/consolidado/a1")
                 .exchange().expectStatus().isOk();
     }
 

@@ -1,5 +1,6 @@
 package br.com.acervodaatletabrasileira.acervoapi.service;
 
+import br.com.acervodaatletabrasileira.acervoapi.model.StatusFinanceiro;
 import br.com.acervodaatletabrasileira.acervoapi.model.Transacao;
 import br.com.acervodaatletabrasileira.acervoapi.repository.TransacaoRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -67,11 +68,11 @@ public class AsaasWebhookService {
         String transacaoId = externalReference.toString();
 
         if (EVENTOS_CONFIRMACAO.contains(evento)) {
-            return atualizarStatus(transacaoId, "LIQUIDADA", payment);
+            return atualizarStatus(transacaoId, StatusFinanceiro.LIQUIDADA, payment);
         }
 
         if (EVENTOS_CANCELAMENTO.contains(evento)) {
-            return atualizarStatus(transacaoId, "CANCELADA_GATEWAY", payment);
+            return atualizarStatus(transacaoId, StatusFinanceiro.CANCELADA_GATEWAY, payment);
         }
 
         log.info("Evento Asaas '{}' recebido e ignorado (sem ação mapeada) para transação {}", evento, transacaoId);

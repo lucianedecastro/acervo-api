@@ -81,7 +81,7 @@ class ValidacaoEntradaTest {
 
     @Test
     void efetivar_semItemOuAtletaRecebe400() {
-        client.mutateWith(mockUser("a@a.com").roles("ATLETA")).post().uri("/licenciamento/efetivar")
+        client.mutateWith(mockUser("adm@a.com").roles("ADMIN")).post().uri("/licenciamento/efetivar")
                 .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"prazoMeses\":-1}")
                 .exchange().expectStatus().isBadRequest();
         verifyNoInteractions(licenciamentoService);
