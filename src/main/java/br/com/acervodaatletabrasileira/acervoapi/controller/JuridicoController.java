@@ -3,9 +3,11 @@ package br.com.acervodaatletabrasileira.acervoapi.controller;
 import br.com.acervodaatletabrasileira.acervoapi.model.DocumentoDireitos;
 import br.com.acervodaatletabrasileira.acervoapi.model.TipoDecisao;
 import br.com.acervodaatletabrasileira.acervoapi.service.GovernancaService;
+import br.com.acervodaatletabrasileira.acervoapi.model.StatusBlockchain;
 import br.com.acervodaatletabrasileira.acervoapi.service.BlockchainService;
 import br.com.acervodaatletabrasileira.acervoapi.repository.DocumentoDireitosRepository;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import lombok.extern.slf4j.Slf4j;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,6 +32,7 @@ import java.time.Instant;
  * A Blockchain aqui NÃO representa pagamento,
  * apenas prova institucional de validação jurídica.
  */
+@Slf4j
 @RestController
 @RequestMapping("/juridico")
 @Tag(
@@ -102,6 +105,12 @@ public class JuridicoController {
                     doc.setResponsavelValidacao(responsavel);
                     doc.setAtualizadoEm(Instant.now());
 
+                    // A validação jurídica vale por si só. O selo na blockchain é um
+                    // registro externo complementar: se a blockchain não estiver
+                    // configurada ou a rede recusar, o documento continua VALIDADO
+                    // e o status do selo registra o que aconteceu.
+                    doc.setStatusBlockchain(StatusBlockchain.NAO_REGISTRADO);
+
                     return documentoRepository.save(doc)
                             .flatMap(saved ->
 
@@ -115,25 +124,41 @@ public class JuridicoController {
                                                     responsavel,
                                                     role
                                             )
-
-                                            // 2️⃣ Registro externo (Prova Institucional Blockchain)
-                                            .then(
-                                                    blockchainService.registrarProvaInstitucional(
-                                                            "DOCUMENTO_DIREITOS",
-                                                            saved.getId(),
-                                                            saved.getHashConteudo()
-                                                    )
-                                            )
-
-                                            // 3️⃣ Persistência do TxId e timestamp institucional
-                                            .flatMap(txId -> {
-                                                saved.setBlockchainTxId(txId);
-                                                saved.setDataRegistroBlockchain(Instant.now());
-                                                return documentoRepository.save(saved);
-                                            })
+                                            .then(registrarSeloDocumento(saved))
                             );
                 })
                 .map(ResponseEntity::ok);
+    }
+
+    /**
+     * 2️⃣ Registro externo (prova institucional) + 3️⃣ persistência do TxId.
+     * Nunca desfaz nem impede a validação jurídica.
+     */
+    private Mono<DocumentoDireitos> registrarSeloDocumento(DocumentoDireitos saved) {
+        if (!blockchainService.isConfigurado()) {
+            return Mono.just(saved);
+        }
+        return blockchainService.registrarProvaInstitucional(
+                        "DOCUMENTO_DIREITOS",
+                        saved.getId(),
+                        saved.getHashConteudo()
+                )
+                .flatMap(registro -> {
+                    saved.setBlockchainTxId(registro.txHash());
+                    saved.setBlockchainHashRegistrado(registro.hashRegistrado());
+                    saved.setBlockchainExplorerUrl(registro.explorerUrl());
+                    saved.setDataRegistroBlockchain(registro.registradoEm());
+                    saved.setStatusBlockchain(registro.confirmado()
+                            ? StatusBlockchain.REGISTRADO
+                            : StatusBlockchain.PENDENTE);
+                    return documentoRepository.save(saved);
+                })
+                .onErrorResume(erro -> {
+                    log.warn("Documento {} validado, mas o selo na blockchain falhou: {}",
+                            saved.getId(), erro.getMessage());
+                    saved.setStatusBlockchain(StatusBlockchain.FALHA_REGISTRO);
+                    return documentoRepository.save(saved);
+                });
     }
 
     /* =====================================================

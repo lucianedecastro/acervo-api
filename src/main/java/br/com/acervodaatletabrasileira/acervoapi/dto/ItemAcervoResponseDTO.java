@@ -1,6 +1,7 @@
 package br.com.acervodaatletabrasileira.acervoapi.dto;
 
 import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
+import br.com.acervodaatletabrasileira.acervoapi.model.StatusBlockchain;
 import br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.model.TipoItemAcervo;
 
@@ -64,6 +65,32 @@ public record ItemAcervoResponseDTO(
          */
         Instant dataRegistroBlockchain,
 
+        /**
+         * Situação do selo: NAO_REGISTRADO, PENDENTE, REGISTRADO, FALHA_REGISTRO.
+         */
+        StatusBlockchain statusBlockchain,
+
+        /**
+         * SHA-256 do arquivo da foto selada.
+         */
+        String blockchainContentHash,
+
+        /**
+         * Hash gravado na transação (conferível pela fórmula pública).
+         */
+        String blockchainHashRegistrado,
+
+        /**
+         * publicId da foto cujo hash foi selado.
+         */
+        String blockchainFotoPublicId,
+
+        /**
+         * Rede e link público de conferência.
+         */
+        String blockchainRede,
+        String blockchainExplorerUrl,
+
         // Tipificação e status
         TipoItemAcervo tipo,
         StatusItemAcervo status,
@@ -112,6 +139,12 @@ public record ItemAcervoResponseDTO(
                 item.getDominioPublico(),
                 item.getBlockchainTxId(),
                 item.getDataRegistroBlockchain(),
+                item.getStatusBlockchain(),
+                item.getBlockchainContentHash(),
+                item.getBlockchainHashRegistrado(),
+                item.getBlockchainFotoPublicId(),
+                item.getBlockchainRede(),
+                item.getBlockchainExplorerUrl(),
                 item.getTipo(),
                 item.getStatus(),
                 item.getPrecoBaseLicenciamento(),

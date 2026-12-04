@@ -129,6 +129,27 @@ public class ItemAcervo {
      */
     private StatusBlockchain statusBlockchain;
 
+    /**
+     * Hash efetivamente gravado na transação (fórmula pública
+     * em BlockchainService.calcularHashRegistro). Permite conferência.
+     */
+    private String blockchainHashRegistrado;
+
+    /**
+     * publicId da foto cujo hash foi selado.
+     */
+    private String blockchainFotoPublicId;
+
+    /**
+     * Rede onde o selo foi registrado (ex.: Polygon Amoy).
+     */
+    private String blockchainRede;
+
+    /**
+     * Link público para conferir a transação no explorador da rede.
+     */
+    private String blockchainExplorerUrl;
+
     /* =====================================================
        INTELIGÊNCIA FINANCEIRA / AUDITORIA
        ===================================================== */
