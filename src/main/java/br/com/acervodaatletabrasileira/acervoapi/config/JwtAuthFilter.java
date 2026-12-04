@@ -11,6 +11,8 @@ import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
+import java.util.Optional;
+
 @Component
 public class JwtAuthFilter implements WebFilter {
 
@@ -43,29 +45,25 @@ public class JwtAuthFilter implements WebFilter {
 
         if (userIdentifier != null) {
             // 2. Busca o usuário no banco (híbrido via UserDetailsServiceImpl)
+            //    e 3. valida o token. A cadeia de filtros roda UMA única vez no
+            //    final: chain.filter() devolve um Mono vazio, então encadear
+            //    switchIfEmpty(chain.filter(...)) fazia a requisição ser
+            //    processada de novo (sem autenticação) depois da resposta.
             return userDetailsService.findByUsername(userIdentifier)
-                    .flatMap(userDetails -> {
-                        // 3. Valida se o token não expirou e se o identifier confere
-                        if (jwtService.validateToken(jwt, userDetails)) {
-
-                            UsernamePasswordAuthenticationToken authentication =
-                                    new UsernamePasswordAuthenticationToken(
-                                            userDetails,
-                                            null,
-                                            userDetails.getAuthorities()
-                                    );
-
+                    .filter(userDetails -> jwtService.validateToken(jwt, userDetails))
+                    .map(userDetails -> Optional.of(new UsernamePasswordAuthenticationToken(
+                            userDetails,
+                            null,
+                            userDetails.getAuthorities()
+                    )))
+                    .onErrorResume(e -> Mono.just(Optional.empty()))
+                    .defaultIfEmpty(Optional.empty())
+                    .flatMap(autenticacao -> autenticacao
                             // 4. Injeta no Contexto Reativo SEM consumir o body
-                            return chain.filter(exchange)
-                                    .contextWrite(
-                                            ReactiveSecurityContextHolder
-                                                    .withAuthentication(authentication)
-                                    );
-                        }
-                        return chain.filter(exchange);
-                    })
-                    // Se o usuário do Token não existir mais no banco
-                    .switchIfEmpty(chain.filter(exchange));
+                            .map(auth -> chain.filter(exchange)
+                                    .contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth)))
+                            // Token inválido/expirado ou usuário que não existe mais
+                            .orElseGet(() -> chain.filter(exchange)));
         }
 
         return chain.filter(exchange);
