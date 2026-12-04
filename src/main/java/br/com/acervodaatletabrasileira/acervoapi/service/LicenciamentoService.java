@@ -16,6 +16,9 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
+import java.util.stream.Collectors;
+import java.util.Objects;
+import java.util.Set;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -467,8 +470,7 @@ public class LicenciamentoService {
     }
 
     public Flux<TransacaoResponseDTO> listarTransacoesPorAtleta(String atletaId) {
-        return transacaoRepository.findByAtletaId(atletaId)
-                .map(this::mapToResponseDTO);
+        return comTitulos(transacaoRepository.findByAtletaId(atletaId));
     }
 
     /**
@@ -476,8 +478,7 @@ public class LicenciamentoService {
      * Uso exclusivo da visão administrativa geral (AdminVendas).
      */
     public Flux<TransacaoResponseDTO> listarTodasTransacoes() {
-        return transacaoRepository.findAll()
-                .map(this::mapToResponseDTO);
+        return comTitulos(transacaoRepository.findAll());
     }
 
     public Mono<ExtratoAtletaDTO> gerarExtratoConsolidado(String atletaId) {
@@ -488,16 +489,17 @@ public class LicenciamentoService {
                         transacaoRepository.findByAtletaId(atletaId)
                                 .filter(StatusFinanceiro::liquidada)
                                 .collectList()
-                                .map(lista -> {
+                                .flatMap(lista -> titulosDosItens(lista).map(titulos -> {
 
                                     BigDecimal saldo = lista.stream()
                                             .map(Transacao::getValorLiquidoRepasse)
+                                            .filter(Objects::nonNull)
                                             .reduce(BigDecimal.ZERO, BigDecimal::add)
                                             .setScale(2, RoundingMode.HALF_UP);
 
                                     List<TransacaoResponseDTO> historico =
                                             lista.stream()
-                                                    .map(this::mapToResponseDTO)
+                                                    .map(t -> mapToResponseDTO(t, titulos.get(t.getItemId())))
                                                     .toList();
 
                                     return new ExtratoAtletaDTO(
@@ -505,14 +507,43 @@ public class LicenciamentoService {
                                             saldo,
                                             historico
                                     );
-                                })
+                                }))
                 );
     }
 
+    /**
+     * Converte as transações em DTO já com o título de cada item,
+     * para as telas não mostrarem o ID cru (uma consulta só ao acervo).
+     */
+    private Flux<TransacaoResponseDTO> comTitulos(Flux<Transacao> transacoes) {
+        return transacoes.collectList()
+                .flatMapMany(lista -> titulosDosItens(lista)
+                        .flatMapMany(titulos -> Flux.fromIterable(lista)
+                                .map(t -> mapToResponseDTO(t, titulos.get(t.getItemId())))));
+    }
+
+    private Mono<Map<String, String>> titulosDosItens(List<Transacao> lista) {
+        Set<String> ids = lista.stream()
+                .map(Transacao::getItemId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return Mono.just(Map.of());
+        }
+        return itemRepository.findAllById(ids)
+                .filter(item -> item.getTitulo() != null)
+                .collectMap(ItemAcervo::getId, ItemAcervo::getTitulo);
+    }
+
     private TransacaoResponseDTO mapToResponseDTO(Transacao t) {
+        return mapToResponseDTO(t, null);
+    }
+
+    private TransacaoResponseDTO mapToResponseDTO(Transacao t, String itemTitulo) {
         return new TransacaoResponseDTO(
                 t.getId(),
                 t.getItemId(),
+                itemTitulo,
                 t.getAtletaId(),
                 t.getValorBrutoTotal(),
                 t.getValorLiquidoRepasse(),

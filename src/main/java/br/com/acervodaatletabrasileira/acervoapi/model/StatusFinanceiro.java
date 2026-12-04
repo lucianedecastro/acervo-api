@@ -21,10 +21,20 @@ public final class StatusFinanceiro {
     /** Falha ao criar a cobrança no gateway. */
     public static final String ERRO_GATEWAY = "ERRO_GATEWAY";
 
+    /**
+     * Nomes gravados por versões antigas (dados de teste de jan/2026)
+     * que significam venda paga. Contam como LIQUIDADA.
+     */
+    private static final java.util.Set<String> ALIASES_LIQUIDADA = java.util.Set.of("CONCLUIDA", "APROVADO");
+
     private StatusFinanceiro() {
     }
 
+    public static boolean liquidada(String status) {
+        return LIQUIDADA.equals(status) || ALIASES_LIQUIDADA.contains(status);
+    }
+
     public static boolean liquidada(Transacao t) {
-        return t != null && LIQUIDADA.equals(t.getStatusFinanceiro());
+        return t != null && liquidada(t.getStatusFinanceiro());
     }
 }
