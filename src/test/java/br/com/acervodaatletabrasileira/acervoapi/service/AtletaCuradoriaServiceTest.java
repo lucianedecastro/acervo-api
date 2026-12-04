@@ -58,7 +58,7 @@ class AtletaCuradoriaServiceTest {
 
     private static AtletaFormDTO form(String nome) {
         return new AtletaFormDTO(nome, null, null, null, null, List.of(), "bio", null,
-                null, null, null, false, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null);
     }
 
@@ -125,6 +125,21 @@ class AtletaCuradoriaServiceTest {
         when(atletas.findById("a1")).thenReturn(Mono.just(existente));
 
         assertThat(service.update("a1", form("Maria")).block().getPioneira()).isTrue();
+    }
+
+    @Test
+    void editarPeloAdmin_naoApagaDadosFinanceirosNemContrato() {
+        Atleta existente = atleta("a1", "Maria", "maria");
+        existente.setChavePix("chave");
+        existente.setBanco("001");
+        existente.setContratoAssinado(true);
+        when(atletas.findById("a1")).thenReturn(Mono.just(existente));
+
+        Atleta salva = service.update("a1", form("Maria")).block();
+
+        assertThat(salva.getChavePix()).isEqualTo("chave");
+        assertThat(salva.getBanco()).isEqualTo("001");
+        assertThat(salva.getContratoAssinado()).isTrue();
     }
 
     @Test
