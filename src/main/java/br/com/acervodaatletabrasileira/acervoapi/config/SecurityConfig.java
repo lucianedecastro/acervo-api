@@ -159,6 +159,7 @@ public class SecurityConfig {
                             "/modalidades/admin/**",
                             "/atletas/admin/**",
                             "/acervo/admin/**",
+                            "/pioneiras/admin/**",
                             "/licenciamento/admin/**",
                             "/juridico/**",
                             "/configuracoes/**"
@@ -178,7 +179,8 @@ public class SecurityConfig {
                             "/modalidades/**",
                             "/atletas/**",
                             "/acervo/**",
-                            "/fotografas/**"
+                            "/fotografas/**",
+                            "/pioneiras/**"
                     ).permitAll();
 
                 /* ==========================
