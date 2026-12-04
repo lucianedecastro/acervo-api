@@ -1,9 +1,12 @@
 package br.com.acervodaatletabrasileira.acervoapi.dto;
 
-import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
 import java.util.List;
 
+/**
+ * Perfil público da atleta: dados públicos + itens do acervo visíveis ao público.
+ * Os itens saem sempre como DTO (nunca a entidade), sem rascunhos nem arquivados.
+ */
 public record AtletaPerfilDTO(
-        AtletaPublicoDTO atleta, // Agora usamos o DTO limpo aqui
-        List<ItemAcervo> itens
+        AtletaPublicoDTO atleta,
+        List<ItemAcervoResponseDTO> itens
 ) {}

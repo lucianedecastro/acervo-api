@@ -1,5 +1,6 @@
 package br.com.acervodaatletabrasileira.acervoapi.dto;
 
+import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.model.TipoItemAcervo;
 
@@ -91,4 +92,37 @@ public record ItemAcervoResponseDTO(
         Instant criadoEm,
         Instant atualizadoEm
 ) {
+
+    /**
+     * Mapeamento único entidade -> DTO público.
+     * Usado em toda resposta que expõe itens (listagens, detalhe e perfil da atleta),
+     * para nunca devolver a entidade crua com campos internos.
+     */
+    public static ItemAcervoResponseDTO fromModel(ItemAcervo item) {
+        return new ItemAcervoResponseDTO(
+                item.getId(),
+                item.getTitulo(),
+                item.getDescricao(),
+                item.getLocal(),
+                item.getDataOriginal(),
+                item.getProcedencia(),
+                item.getCreditoAutoral(),
+                item.getFontePesquisa(),
+                item.getLinkFontePesquisa(),
+                item.getDominioPublico(),
+                item.getBlockchainTxId(),
+                item.getDataRegistroBlockchain(),
+                item.getTipo(),
+                item.getStatus(),
+                item.getPrecoBaseLicenciamento(),
+                item.getDisponivelParaLicenciamento(),
+                item.getItemHistorico(),
+                item.getModalidadeId(),
+                item.getAtletasIds(),
+                item.getFotos() == null ? List.of()
+                        : item.getFotos().stream().map(FotoDTO::fromAcervo).toList(),
+                item.getCriadoEm(),
+                item.getAtualizadoEm()
+        );
+    }
 }
