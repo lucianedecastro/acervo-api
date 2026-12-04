@@ -193,7 +193,7 @@ public class ContratoAtletaService {
         atleta.setContratoBlockchainRegistradoEm(null);
     }
 
-    private static Mono<byte[]> lerPdf(FilePart arquivo) {
+    static Mono<byte[]> lerPdf(FilePart arquivo) {
         return DataBufferUtils.join(arquivo.content(), TAMANHO_MAXIMO)
                 .map(buffer -> {
                     byte[] bytes = new byte[buffer.readableByteCount()];

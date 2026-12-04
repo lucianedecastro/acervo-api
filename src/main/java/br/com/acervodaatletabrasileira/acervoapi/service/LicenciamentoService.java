@@ -117,6 +117,7 @@ public class LicenciamentoService {
                                         if (!item.podeSerLicenciado()) {
                                             throw new IllegalStateException("Item não disponível para licenciamento");
                                         }
+                                        AutorizacaoImagemService.exigirAutorizacoesSeComercial(item, proposta.tipoUso());
 
                                         BigDecimal valorTotal = item.getPrecoBaseLicenciamento() != null
                                                 ? item.getPrecoBaseLicenciamento()
@@ -188,6 +189,8 @@ public class LicenciamentoService {
                                         if (!item.podeSerLicenciado()) {
                                             return Mono.error(new IllegalStateException("Item não disponível para licenciamento"));
                                         }
+                                        // Lançada dentro do flatMap: o Reactor converte em erro (409).
+                                        AutorizacaoImagemService.exigirAutorizacoesSeComercial(item, proposta.tipoUso());
 
                                         if (atleta.getGatewayAccountId() == null || atleta.getGatewayAccountId().isBlank()) {
                                             return Mono.error(new IllegalStateException(

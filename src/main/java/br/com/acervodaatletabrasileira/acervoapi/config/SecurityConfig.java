@@ -181,6 +181,10 @@ public class SecurityConfig {
                     exchanges.pathMatchers("/atletas/me/contrato", "/atletas/me/contrato/**").hasRole("ATLETA");
                     exchanges.pathMatchers("/atletas/*/contrato", "/atletas/*/contrato/**").hasRole("ADMIN");
 
+                    // Autorizações das outras pessoas da imagem: a titular cuida das dela.
+                    exchanges.pathMatchers("/atletas/me/autorizacoes-imagem", "/atletas/me/autorizacoes-imagem/**")
+                            .hasRole("ATLETA");
+
                     exchanges.pathMatchers(HttpMethod.GET,
                             "/modalidades/**",
                             "/atletas/**",
