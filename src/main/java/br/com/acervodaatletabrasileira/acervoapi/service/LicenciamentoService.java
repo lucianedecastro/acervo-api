@@ -331,8 +331,9 @@ public class LicenciamentoService {
                                 return blockchainService.registrarProvaInstitucional(
                                                 "LICENCIAMENTO", licenciamento.getId(), hashRegistro
                                         )
-                                        .flatMap(txHash -> {
+                                        .flatMap(registro -> {
 
+                                            String txHash = registro.txHash();
                                             Instant agora = Instant.now();
 
                                             licenciamento.setBlockchainTxId(txHash);
@@ -343,7 +344,9 @@ public class LicenciamentoService {
 
                                             transacao.setBlockchainTxId(txHash);
                                             transacao.setDataRegistroBlockchain(agora);
-                                            transacao.setStatusRegistroInstitucional(StatusRegistroInstitucional.REGISTRADO_COM_SUCESSO);
+                                            transacao.setStatusRegistroInstitucional(registro.confirmado()
+                                                    ? StatusRegistroInstitucional.REGISTRADO_COM_SUCESSO
+                                                    : StatusRegistroInstitucional.PENDENTE_REGISTRO);
                                             transacao.setAtualizadoEm(agora);
 
                                             return transacaoRepository.save(transacao)

@@ -4,6 +4,7 @@ import br.com.acervodaatletabrasileira.acervoapi.dto.FotoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoCreateDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoResponseDTO;
 import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
+import br.com.acervodaatletabrasileira.acervoapi.service.BlockchainService;
 import br.com.acervodaatletabrasileira.acervoapi.service.ItemAcervoService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,6 +20,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.Map;
 
 @Slf4j
 @RestController
@@ -38,10 +41,13 @@ public class ItemAcervoController {
 
     private final ItemAcervoService service;
     private final ObjectMapper objectMapper;
+    private final BlockchainService blockchainService;
 
-    public ItemAcervoController(ItemAcervoService service, ObjectMapper objectMapper) {
+    public ItemAcervoController(ItemAcervoService service, ObjectMapper objectMapper,
+                                BlockchainService blockchainService) {
         this.service = service;
         this.objectMapper = objectMapper;
+        this.blockchainService = blockchainService;
     }
 
     /* =====================================================
@@ -97,6 +103,20 @@ public class ItemAcervoController {
     @PreAuthorize("hasRole('ADMIN')")
     public Flux<ItemAcervoResponseDTO> listarPorAtletaAdmin(@PathVariable String atletaId) {
         return service.listarPorAtletaAdmin(atletaId);
+    }
+
+    @Operation(
+            summary = "Situação do selo institucional (blockchain) no servidor",
+            description = "Informa se a conexão com a blockchain está configurada e em qual rede.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @GetMapping("/admin/selo/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<Map<String, Object>> statusSelo() {
+        return Mono.just(Map.of(
+                "configurado", blockchainService.isConfigurado(),
+                "rede", blockchainService.getNomeRede()
+        ));
     }
 
     @Operation(
@@ -180,16 +200,17 @@ public class ItemAcervoController {
      */
     @Operation(
             summary = "Registra o selo institucional (Blockchain) do item",
-            description = "Grava na Blockchain o hash de integridade já calculado no upload da foto principal.",
+            description = "Grava na Blockchain o hash de integridade já calculado no upload da foto principal. Se o selo estiver PENDENTE, apenas consulta a confirmação (não reenvia).",
             security = @SecurityRequirement(name = "bearerAuth")
     )
     @PostMapping("/{id}/registrar-blockchain")
     @PreAuthorize("hasRole('ADMIN')")
-    public Mono<ResponseEntity<ItemAcervo>> registrarSeloBlockchain(
+    public Mono<ResponseEntity<ItemAcervoResponseDTO>> registrarSeloBlockchain(
             @PathVariable String id,
             Authentication authentication
     ) {
         return service.registrarSeloBlockchain(id, authentication.getName())
+                .map(ItemAcervoResponseDTO::fromModel)
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(ResponseEntity.notFound().build());
     }

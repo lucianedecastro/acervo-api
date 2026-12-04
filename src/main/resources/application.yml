@@ -58,10 +58,17 @@ asaas:
   api-key: ${ASAAS_API_KEY:}
   webhook-token: ${ASAAS_WEBHOOK_TOKEN:}
 
+# Selo institucional (prova de integridade). Sem URL/chave, a API sobe
+# normalmente e o selo fica indisponível. Padrão: Polygon Amoy (rede de
+# teste, gratuita). Para a Polygon principal: chain-id 137 e
+# explorer https://polygonscan.com/tx/
 blockchain:
   alchemy-url: ${BLOCKCHAIN_ALCHEMY_URL:}
   private-key: ${BLOCKCHAIN_PRIVATE_KEY:}
-  contract-address: ${BLOCKCHAIN_CONTRACT_ADDRESS:0x0000000000000000000000000000000000000000}
+  chain-id: ${BLOCKCHAIN_CHAIN_ID:80002}
+  nome-rede: ${BLOCKCHAIN_NOME_REDE:Polygon Amoy (rede de teste)}
+  explorer-tx-url: ${BLOCKCHAIN_EXPLORER_TX_URL:https://amoy.polygonscan.com/tx/}
+  timeout-confirmacao-segundos: ${BLOCKCHAIN_TIMEOUT_CONFIRMACAO:60}
 
 resend:
   api-key: ${RESEND_API_KEY:}

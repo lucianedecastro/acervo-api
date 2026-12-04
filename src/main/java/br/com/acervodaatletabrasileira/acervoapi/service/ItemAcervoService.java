@@ -203,8 +203,11 @@ public class ItemAcervoService {
      * Registra na Blockchain o hash de integridade já calculado
      * no upload da foto principal (blockchainContentHash).
      *
-     * Ato administrativo separado da publicação, como já
-     * documentado nas diretrizes deste módulo.
+     * Ato administrativo separado da publicação.
+     *
+     * - NAO_REGISTRADO / FALHA_REGISTRO: envia uma nova transação.
+     * - PENDENTE: NÃO reenvia; só consulta se a transação já confirmou.
+     * - REGISTRADO: recusa (o selo já existe).
      */
     public Mono<ItemAcervo> registrarSeloBlockchain(String id, String responsavel) {
 
@@ -212,46 +215,88 @@ public class ItemAcervoService {
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Item não encontrado")))
                 .flatMap(item -> {
 
-                    if (item.getBlockchainContentHash() == null || item.getBlockchainContentHash().isBlank()) {
-                        return Mono.error(new IllegalStateException(
-                                "Item não possui hash de integridade gerado (nenhuma foto de destaque enviada ainda)"
-                        ));
-                    }
-
                     if (item.getStatusBlockchain() == StatusBlockchain.REGISTRADO) {
                         return Mono.error(new IllegalStateException(
                                 "Item já possui selo institucional registrado"
                         ));
                     }
 
+                    if (!blockchainService.isConfigurado()) {
+                        return Mono.error(new IllegalStateException(
+                                "Selo indisponível: a conexão com a blockchain não está configurada no servidor"
+                        ));
+                    }
+
+                    if (item.getStatusBlockchain() == StatusBlockchain.PENDENTE
+                            && item.getBlockchainTxId() != null && !item.getBlockchainTxId().isBlank()) {
+                        return concluirSeloPendente(item, responsavel);
+                    }
+
+                    if (item.getBlockchainContentHash() == null || item.getBlockchainContentHash().isBlank()) {
+                        return Mono.error(new IllegalStateException(
+                                "Item não possui hash de integridade gerado (nenhuma foto enviada ainda)"
+                        ));
+                    }
+
                     return blockchainService.registrarProvaInstitucional(
                                     "ITEM_ACERVO", item.getId(), item.getBlockchainContentHash()
                             )
-                            .flatMap(txHash -> {
-                                item.setBlockchainTxId(txHash);
-                                item.setDataRegistroBlockchain(Instant.now());
-                                item.setStatusBlockchain(StatusBlockchain.REGISTRADO);
+                            .flatMap(registro -> {
+                                item.setBlockchainTxId(registro.txHash());
+                                item.setBlockchainHashRegistrado(registro.hashRegistrado());
+                                item.setBlockchainRede(registro.rede());
+                                item.setBlockchainExplorerUrl(registro.explorerUrl());
+                                item.setDataRegistroBlockchain(registro.registradoEm());
+                                item.setStatusBlockchain(registro.confirmado()
+                                        ? StatusBlockchain.REGISTRADO
+                                        : StatusBlockchain.PENDENTE);
                                 item.setAtualizadoEm(Instant.now());
                                 return repository.save(item);
                             })
-                            .flatMap(itemSalvo ->
-                                    governancaService.registrarDecisao(
-                                            TipoDecisao.ADMINISTRATIVA,
-                                            "ITEM_ACERVO",
-                                            itemSalvo.getId(),
-                                            "SELO_INSTITUCIONAL_REGISTRADO",
-                                            "Item do acervo registrado na blockchain. TxId: " + itemSalvo.getBlockchainTxId(),
-                                            responsavel,
-                                            "ROLE_ADMIN"
-                                    ).thenReturn(itemSalvo)
-                            )
+                            .flatMap(itemSalvo -> registrarDecisaoSelo(itemSalvo, responsavel))
                             .onErrorResume(erro -> {
-                                log.error("Falha ao registrar selo institucional do item {}", id, erro);
+                                log.error("Falha ao registrar selo institucional do item {}: {}", id, erro.getMessage());
                                 item.setStatusBlockchain(StatusBlockchain.FALHA_REGISTRO);
                                 item.setAtualizadoEm(Instant.now());
                                 return repository.save(item).then(Mono.error(erro));
                             });
                 });
+    }
+
+    /**
+     * Conclui um selo que ficou PENDENTE consultando a transação já enviada.
+     */
+    private Mono<ItemAcervo> concluirSeloPendente(ItemAcervo item, String responsavel) {
+        return blockchainService.consultarSituacao(item.getBlockchainTxId())
+                .flatMap(situacao -> switch (situacao) {
+                    case CONFIRMADA -> {
+                        item.setStatusBlockchain(StatusBlockchain.REGISTRADO);
+                        item.setAtualizadoEm(Instant.now());
+                        yield repository.save(item)
+                                .flatMap(salvo -> registrarDecisaoSelo(salvo, responsavel));
+                    }
+                    case FALHOU -> {
+                        item.setStatusBlockchain(StatusBlockchain.FALHA_REGISTRO);
+                        item.setAtualizadoEm(Instant.now());
+                        yield repository.save(item);
+                    }
+                    case PENDENTE -> Mono.just(item);
+                });
+    }
+
+    private Mono<ItemAcervo> registrarDecisaoSelo(ItemAcervo item, String responsavel) {
+        if (item.getStatusBlockchain() != StatusBlockchain.REGISTRADO) {
+            return Mono.just(item);
+        }
+        return governancaService.registrarDecisao(
+                TipoDecisao.ADMINISTRATIVA,
+                "ITEM_ACERVO",
+                item.getId(),
+                "SELO_INSTITUCIONAL_REGISTRADO",
+                "Item do acervo registrado na blockchain. TxId: " + item.getBlockchainTxId(),
+                responsavel,
+                "ROLE_ADMIN"
+        ).thenReturn(item);
     }
 
     /* =====================================================
@@ -313,9 +358,17 @@ public class ItemAcervoService {
                                     if (item.getFotos() == null)
                                         item.setFotos(new ArrayList<>());
 
-                                    if (Boolean.TRUE.equals(metadata.ehDestaque()) || item.getFotos().isEmpty()) {
+                                    // Depois de selado (ou com selo em andamento), o hash
+                                    // fica congelado: o selo prova a foto que foi registrada.
+                                    boolean seloEmAndamentoOuFeito =
+                                            item.getStatusBlockchain() == StatusBlockchain.REGISTRADO
+                                                    || item.getStatusBlockchain() == StatusBlockchain.PENDENTE;
+
+                                    if (!seloEmAndamentoOuFeito
+                                            && (Boolean.TRUE.equals(metadata.ehDestaque()) || item.getFotos().isEmpty())) {
                                         item.setBlockchainContentHash(hash);
                                         item.setStatusBlockchain(StatusBlockchain.NAO_REGISTRADO);
+                                        item.setBlockchainFotoPublicId(foto.getPublicId());
                                     }
 
                                     item.getFotos().add(foto);

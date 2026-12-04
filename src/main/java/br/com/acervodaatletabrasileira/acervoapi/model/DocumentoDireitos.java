@@ -80,6 +80,18 @@ public class DocumentoDireitos {
      */
     private Instant dataRegistroBlockchain;
 
+    /**
+     * Situação técnica do selo (a validação jurídica não depende dele).
+     */
+    private StatusBlockchain statusBlockchain;
+
+    /**
+     * Hash gravado na transação e link público de conferência.
+     */
+    private String blockchainHashRegistrado;
+
+    private String blockchainExplorerUrl;
+
     /* =====================================================
        REGRAS DE USO E LIMITES
        ===================================================== */

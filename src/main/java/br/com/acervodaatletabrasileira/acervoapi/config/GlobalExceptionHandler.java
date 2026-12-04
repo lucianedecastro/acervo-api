@@ -35,6 +35,16 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", String.valueOf(ex.getMessage())));
     }
 
+    /**
+     * Regras de negócio violadas (ex.: item já selado, selo indisponível).
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> estadoInvalido(IllegalStateException ex) {
+        log.warn("Operação recusada: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", String.valueOf(ex.getMessage())));
+    }
+
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<Map<String, String>> duplicado(DuplicateKeyException ex) {
         log.warn("Violação de unicidade: {}", ex.getMessage());
