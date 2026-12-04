@@ -45,6 +45,8 @@ class DashboardFinanceiroTest {
 
         Flux<Transacao> lista = Flux.just(
                 transacao(StatusFinanceiro.LIQUIDADA, "100.00", "85.00", "15.00"),
+                // Status legado de dados antigos: também é venda paga.
+                transacao("CONCLUIDA", "250.00", "212.50", "37.50"),
                 transacao(StatusFinanceiro.PENDENTE_GATEWAY, "200.00", "170.00", "30.00"),
                 transacao(StatusFinanceiro.CANCELADA_GATEWAY, "300.00", "255.00", "45.00"),
                 transacao(StatusFinanceiro.ERRO_GATEWAY, "400.00", "340.00", "60.00")
@@ -71,15 +73,15 @@ class DashboardFinanceiroTest {
 
         AtletaDashboardStatsDTO stats = service.getAtletaStats("a1").block();
 
-        assertThat(stats.saldoTotalAtleta()).isEqualByComparingTo("85.00");
-        assertThat(stats.totalLicenciamentosVendidos()).isEqualTo(1L);
+        assertThat(stats.saldoTotalAtleta()).isEqualByComparingTo("297.50");
+        assertThat(stats.totalLicenciamentosVendidos()).isEqualTo(2L);
     }
 
     @Test
     void faturamentoEComissaoDoAdminUsamSoVendasPagasEValorGravado() {
         AdminDashboardStatsDTO stats = service.getAdminStats().block();
 
-        assertThat(stats.faturamentoTotalBruto()).isEqualByComparingTo("100.00");
-        assertThat(stats.totalComissoesPlataforma()).isEqualByComparingTo("15.00");
+        assertThat(stats.faturamentoTotalBruto()).isEqualByComparingTo("350.00");
+        assertThat(stats.totalComissoesPlataforma()).isEqualByComparingTo("52.50");
     }
 }
