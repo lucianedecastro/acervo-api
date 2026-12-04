@@ -6,7 +6,10 @@ import br.com.acervodaatletabrasileira.acervoapi.model.Atleta;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta.StatusContrato;
 import br.com.acervodaatletabrasileira.acervoapi.model.StatusBlockchain;
 import br.com.acervodaatletabrasileira.acervoapi.model.TipoDecisao;
+import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
+import br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.repository.AtletaRepository;
+import br.com.acervodaatletabrasileira.acervoapi.repository.ItemAcervoRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.buffer.DataBufferLimitException;
 import org.springframework.core.io.buffer.DataBufferUtils;
@@ -22,6 +25,9 @@ import java.util.HexFormat;
 import java.util.Objects;
 
 /**
+ * O contrato só é exigido para LICENCIAR: atletas históricas e itens de
+ * memorial/pesquisa aparecem no acervo sem contrato.
+ *
  * Ciclo do contrato de cessão da atleta:
  * NAO_ENVIADO → AGUARDANDO_VALIDACAO → VALIDADO | RECUSADO.
  *
@@ -39,17 +45,20 @@ public class ContratoAtletaService {
     static final String ENVIADO_PELA_ATLETA = "ATLETA";
 
     private final AtletaRepository atletaRepository;
+    private final ItemAcervoRepository itemRepository;
     private final ArmazenamentoContratoService armazenamento;
     private final ConferenciaAssinaturaService conferencia;
     private final BlockchainService blockchainService;
     private final GovernancaService governancaService;
 
     public ContratoAtletaService(AtletaRepository atletaRepository,
+                                 ItemAcervoRepository itemRepository,
                                  ArmazenamentoContratoService armazenamento,
                                  ConferenciaAssinaturaService conferencia,
                                  BlockchainService blockchainService,
                                  GovernancaService governancaService) {
         this.atletaRepository = atletaRepository;
+        this.itemRepository = itemRepository;
         this.armazenamento = armazenamento;
         this.conferencia = conferencia;
         this.blockchainService = blockchainService;
@@ -61,8 +70,12 @@ public class ContratoAtletaService {
        ===================================================== */
 
     public Flux<ContratoAtletaDTO> listar() {
-        return atletaRepository.findAll()
-                .map(ContratoAtletaDTO::fromModel)
+        return itemRepository.findAll()
+                .filter(ContratoAtletaService::licenciavel)
+                .flatMapIterable(item -> item.getAtletasIds() == null ? java.util.List.<String>of() : item.getAtletasIds())
+                .collect(java.util.stream.Collectors.groupingBy(id -> id, java.util.stream.Collectors.counting()))
+                .flatMapMany(porAtleta -> atletaRepository.findAll()
+                        .map(a -> ContratoAtletaDTO.fromModel(a, porAtleta.getOrDefault(a.getId(), 0L).intValue())))
                 .sort(Comparator.comparing((ContratoAtletaDTO c) -> ordem(c.status()))
                         .thenComparing(c -> Objects.toString(c.nome(), ""), String.CASE_INSENSITIVE_ORDER));
     }
@@ -78,7 +91,21 @@ public class ContratoAtletaService {
     }
 
     public Mono<ContratoAtletaDTO> situacao(String atletaId) {
-        return buscar(atletaId).map(ContratoAtletaDTO::fromModel);
+        return buscar(atletaId).flatMap(this::comItens);
+    }
+
+    private Mono<ContratoAtletaDTO> comItens(Atleta atleta) {
+        return itemRepository.findByAtletasIdsContaining(atleta.getId())
+                .filter(ContratoAtletaService::licenciavel)
+                .count()
+                .map(qtd -> ContratoAtletaDTO.fromModel(atleta, qtd.intValue()));
+    }
+
+    /** Item oferecido para licenciamento (histórico/memorial nunca é). */
+    static boolean licenciavel(ItemAcervo item) {
+        return !Boolean.TRUE.equals(item.getItemHistorico())
+                && (item.getStatus() == StatusItemAcervo.DISPONIVEL_LICENCIAMENTO
+                || Boolean.TRUE.equals(item.getDisponivelParaLicenciamento()));
     }
 
     /** A atleta logada pode vir no token pelo ID ou pelo e-mail. */
@@ -119,7 +146,7 @@ public class ContratoAtletaService {
                     }
                     return lerPdf(arquivo).flatMap(pdf -> registrarEnvio(atleta, pdf, enviadoPor));
                 })
-                .map(ContratoAtletaDTO::fromModel);
+                .flatMap(this::comItens);
     }
 
     Mono<Atleta> registrarEnvio(Atleta atleta, byte[] pdf, String enviadoPor) {
@@ -186,7 +213,7 @@ public class ContratoAtletaService {
     public Mono<ContratoAtletaDTO> validar(String atletaId, ValidacaoContratoDTO dto, String responsavel) {
         return buscar(atletaId)
                 .flatMap(atleta -> aplicarDecisao(atleta, dto, responsavel))
-                .map(ContratoAtletaDTO::fromModel);
+                .flatMap(this::comItens);
     }
 
     Mono<Atleta> aplicarDecisao(Atleta atleta, ValidacaoContratoDTO dto, String responsavel) {
@@ -306,7 +333,7 @@ public class ContratoAtletaService {
                                 return atletaRepository.save(atleta).then(Mono.error(erro));
                             });
                 })
-                .map(ContratoAtletaDTO::fromModel);
+                .flatMap(this::comItens);
     }
 
     private Mono<Atleta> concluirSeloPendente(Atleta atleta, String responsavel) {

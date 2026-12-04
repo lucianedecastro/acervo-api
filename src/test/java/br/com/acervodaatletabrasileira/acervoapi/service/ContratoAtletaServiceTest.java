@@ -27,6 +27,8 @@ import static org.mockito.Mockito.*;
 class ContratoAtletaServiceTest {
 
     AtletaRepository atletas = mock(AtletaRepository.class);
+    br.com.acervodaatletabrasileira.acervoapi.repository.ItemAcervoRepository itens =
+            mock(br.com.acervodaatletabrasileira.acervoapi.repository.ItemAcervoRepository.class);
     ArmazenamentoContratoService armazenamento = mock(ArmazenamentoContratoService.class);
     BlockchainService blockchain = mock(BlockchainService.class);
     ContratoAtletaService service;
@@ -34,13 +36,14 @@ class ContratoAtletaServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ContratoAtletaService(atletas, armazenamento, new ConferenciaAssinaturaService(), blockchain, null);
+        service = new ContratoAtletaService(atletas, itens, armazenamento, new ConferenciaAssinaturaService(), blockchain, null);
         atleta = new Atleta();
         atleta.setId("a1");
         atleta.setNome("Maria Lenk");
         when(atletas.findById("a1")).thenReturn(Mono.just(atleta));
         when(atletas.save(any(Atleta.class))).thenAnswer(i -> Mono.just(i.getArgument(0)));
         when(armazenamento.guardar(any(), anyString())).thenReturn(Mono.just("acervo/contratos/a1/x.pdf"));
+        when(itens.findByAtletasIdsContaining(anyString())).thenReturn(Flux.empty());
     }
 
     private static FilePart arquivo(byte[] bytes) {
@@ -188,5 +191,31 @@ class ContratoAtletaServiceTest {
         assertThat(dto.statusBlockchain()).isEqualTo(StatusBlockchain.REGISTRADO);
         assertThat(dto.blockchainTxId()).isEqualTo("0xtx");
         assertThat(dto.blockchainExplorerUrl()).contains("0xtx");
+    }
+
+    @Test
+    void listar_contaSoItensOferecidosParaLicenciamento() {
+        Atleta historica = new Atleta();
+        historica.setId("h1");
+        historica.setNome("Aída");
+        when(atletas.findAll()).thenReturn(Flux.just(atleta, historica));
+        when(itens.findAll()).thenReturn(Flux.just(
+                item(java.util.List.of("a1"), br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo.DISPONIVEL_LICENCIAMENTO, false),
+                item(java.util.List.of("a1", "h1"), br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo.MEMORIAL, true),
+                item(java.util.List.of("h1"), br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo.PUBLICADO, false)));
+
+        java.util.Map<String, Integer> porAtleta = service.listar().collectMap(ContratoAtletaDTO::atletaId,
+                ContratoAtletaDTO::itensParaLicenciamento).block();
+
+        assertThat(porAtleta).containsEntry("a1", 1).containsEntry("h1", 0);
+    }
+
+    private static br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo item(
+            java.util.List<String> ids, br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo status, boolean historico) {
+        br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo i = new br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo();
+        i.setAtletasIds(ids);
+        i.setStatus(status);
+        i.setItemHistorico(historico);
+        return i;
     }
 }

@@ -8,7 +8,6 @@ import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaRegistroDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.SubcontaPagamentoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta;
 import br.com.acervodaatletabrasileira.acervoapi.service.AtletaService;
-import br.com.acervodaatletabrasileira.acervoapi.service.ExibicaoPublicaService;
 import br.com.acervodaatletabrasileira.acervoapi.service.DocumentoLegalService;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,14 +35,11 @@ public class AtletaController {
 
     private final AtletaService atletaService;
     private final DocumentoLegalService documentoLegalService;
-    private final ExibicaoPublicaService exibicao;
 
     public AtletaController(AtletaService atletaService,
-                            DocumentoLegalService documentoLegalService,
-                            ExibicaoPublicaService exibicao) {
+                            DocumentoLegalService documentoLegalService) {
         this.atletaService = atletaService;
         this.documentoLegalService = documentoLegalService;
-        this.exibicao = exibicao;
     }
 
     /* =====================================================
@@ -103,10 +99,9 @@ public class AtletaController {
             @Parameter(description = "true: só atletas marcadas como pioneiras")
             @RequestParam(required = false) Boolean pioneira
     ) {
-        return chamadaDeAdmin().zipWith(exibicao.filtroAtleta()).flatMapMany(t -> {
-            boolean admin = t.getT1();
+        return chamadaDeAdmin().flatMapMany(admin -> {
             Flux<Atleta> atletas = atletaService.findAll()
-                    .filter(atleta -> admin || t.getT2().test(atleta));
+                    .filter(atleta -> admin || AtletaService.isPublicavel(atleta));
 
             if (categoria != null) {
                 atletas = atletas.filter(atleta -> atleta.getCategoria() == categoria);
@@ -123,8 +118,8 @@ public class AtletaController {
     @Operation(summary = "Busca os dados públicos de uma atleta pelo ID")
     @GetMapping("/{id}")
     public Mono<ResponseEntity<AtletaPublicoDTO>> buscarPorId(@PathVariable String id) {
-        return chamadaDeAdmin().zipWith(exibicao.filtroAtleta()).flatMap(t -> atletaService.findById(id)
-                        .filter(atleta -> t.getT1() || t.getT2().test(atleta)))
+        return chamadaDeAdmin().flatMap(admin -> atletaService.findById(id)
+                        .filter(atleta -> admin || AtletaService.isPublicavel(atleta)))
                 .map(atleta -> ResponseEntity.ok(AtletaPublicoDTO.fromModel(atleta)))
                 .defaultIfEmpty(ResponseEntity.notFound().build());
     }
@@ -132,15 +127,9 @@ public class AtletaController {
     @Operation(summary = "Busca o perfil completo da atleta pelo Slug (Dados + Acervo)")
     @GetMapping("/perfil/{slug}")
     public Mono<ResponseEntity<AtletaPerfilDTO>> buscarPorSlug(@PathVariable String slug) {
-        return chamadaDeAdmin().zipWith(exibicao.filtroAtleta()).flatMap(t -> atletaService.findBySlug(slug)
-                        .filter(atleta -> t.getT1() || t.getT2().test(atleta))
-                        .flatMap(atleta -> atletaService.getPerfilCompletoBySlug(slug))
-                        .flatMap(perfil -> t.getT1()
-                                ? Mono.just(perfil)
-                                // Item com outra atleta sem contrato validado também sai do perfil público.
-                                : exibicao.filtroItem().map(filtro -> new AtletaPerfilDTO(
-                                        perfil.atleta(),
-                                        perfil.itens().stream().filter(filtro).toList()))))
+        return chamadaDeAdmin().flatMap(admin -> atletaService.findBySlug(slug)
+                        .filter(atleta -> admin || AtletaService.isPublicavel(atleta)))
+                .flatMap(atleta -> atletaService.getPerfilCompletoBySlug(slug))
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(ResponseEntity.notFound().build());
     }

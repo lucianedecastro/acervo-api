@@ -4,10 +4,8 @@ import br.com.acervodaatletabrasileira.acervoapi.config.GlobalExceptionHandler;
 import br.com.acervodaatletabrasileira.acervoapi.config.JwtAuthFilter;
 import br.com.acervodaatletabrasileira.acervoapi.config.SecurityConfig;
 import br.com.acervodaatletabrasileira.acervoapi.controller.AtletaController;
-import br.com.acervodaatletabrasileira.acervoapi.controller.ConfiguracaoJuridicaController;
 import br.com.acervodaatletabrasileira.acervoapi.controller.ContratoAtletaController;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta;
-import br.com.acervodaatletabrasileira.acervoapi.repository.ConfiguracaoJuridicaRepository;
 import br.com.acervodaatletabrasileira.acervoapi.service.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +24,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockUser;
 
-@WebFluxTest(controllers = {ContratoAtletaController.class, AtletaController.class, ConfiguracaoJuridicaController.class})
+@WebFluxTest(controllers = {ContratoAtletaController.class, AtletaController.class})
 @Import({SecurityConfig.class, JwtAuthFilter.class, GlobalExceptionHandler.class})
 class ContratoSecurityTest {
 
@@ -37,8 +35,6 @@ class ContratoSecurityTest {
     @MockBean ContratoAtletaService contratoService;
     @MockBean AtletaService atletaService;
     @MockBean DocumentoLegalService documentoLegalService;
-    @MockBean ExibicaoPublicaService exibicao;
-    @MockBean ConfiguracaoJuridicaRepository configuracaoJuridicaRepository;
 
     private static final ByteArrayResource PDF = new ByteArrayResource("%PDF-1.7".getBytes()) {
         @Override public String getFilename() { return "contrato.pdf"; }
@@ -99,13 +95,5 @@ class ContratoSecurityTest {
                 .contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
                 .exchange().expectStatus().isBadRequest();
         verifyNoInteractions(contratoService);
-    }
-
-    @Test
-    void chaveDeExigencia_soAdmin() {
-        client.mutateWith(mockUser("a@a.com").roles("ATLETA")).put().uri("/configuracoes/juridico")
-                .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"exigirContratoParaExibicao\":true}")
-                .exchange().expectStatus().isForbidden();
-        client.get().uri("/configuracoes/juridico").exchange().expectStatus().isUnauthorized();
     }
 }

@@ -38,18 +38,15 @@ public class MarcoPioneiroService {
     private final AtletaRepository atletaRepository;
     private final ItemAcervoRepository itemRepository;
     private final CloudinaryService cloudinaryService;
-    private final ExibicaoPublicaService exibicao;
 
     public MarcoPioneiroService(MarcoPioneiroRepository repository,
                                 AtletaRepository atletaRepository,
                                 ItemAcervoRepository itemRepository,
-                                CloudinaryService cloudinaryService,
-                                ExibicaoPublicaService exibicao) {
+                                CloudinaryService cloudinaryService) {
         this.repository = repository;
         this.atletaRepository = atletaRepository;
         this.itemRepository = itemRepository;
         this.cloudinaryService = cloudinaryService;
-        this.exibicao = exibicao;
     }
 
     /* ==========================
@@ -149,11 +146,7 @@ public class MarcoPioneiroService {
 
     private Mono<Atleta> atletaPublica(String atletaId) {
         if (atletaId == null || atletaId.isBlank()) return Mono.empty();
-        if (exibicao == null) {
-            return atletaRepository.findById(atletaId).filter(AtletaService::isPublicavel);
-        }
-        return exibicao.filtroAtleta()
-                .flatMap(filtro -> atletaRepository.findById(atletaId).filter(filtro));
+        return atletaRepository.findById(atletaId).filter(AtletaService::isPublicavel);
     }
 
     private Mono<Atleta> exigirAtleta(String atletaId) {
@@ -172,10 +165,7 @@ public class MarcoPioneiroService {
                 .filter(item -> item.getStatus() != null
                         && StatusItemAcervo.statusPublicos().contains(item.getStatus()))
                 .map(ItemAcervoResponseDTO::fromModel)
-                .collectList()
-                .flatMap(lista -> exibicao == null
-                        ? Mono.just(lista)
-                        : exibicao.filtroItem().map(filtro -> lista.stream().filter(filtro).toList()));
+                .collectList();
     }
 
     private static void preencher(MarcoPioneiro m, MarcoPioneiroFormDTO dto) {

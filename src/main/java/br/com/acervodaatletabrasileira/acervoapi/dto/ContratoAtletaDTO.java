@@ -34,9 +34,15 @@ public record ContratoAtletaDTO(
         String nomeRepresentanteCadastrado,
         String vinculoRepresentanteCadastrado,
         String nomeHerdeiroCadastrado,
-        String parentescoHerdeiroCadastrado
+        String parentescoHerdeiroCadastrado,
+        /* Itens desta atleta oferecidos para licenciamento (só eles dependem do contrato) */
+        int itensParaLicenciamento
 ) {
     public static ContratoAtletaDTO fromModel(Atleta a) {
+        return fromModel(a, 0);
+    }
+
+    public static ContratoAtletaDTO fromModel(Atleta a, int itensParaLicenciamento) {
         Atleta.DadosEspolio espolio = a.getIndicacaoEspolio();
         return new ContratoAtletaDTO(
                 a.getId(),
@@ -62,7 +68,8 @@ public record ContratoAtletaDTO(
                 a.getNomeRepresentante(),
                 a.getVinculoRepresentante(),
                 espolio != null ? espolio.getNomeHerdeiro() : null,
-                espolio != null ? espolio.getGrauParentesco() : null
+                espolio != null ? espolio.getGrauParentesco() : null,
+                itensParaLicenciamento
         );
     }
 
