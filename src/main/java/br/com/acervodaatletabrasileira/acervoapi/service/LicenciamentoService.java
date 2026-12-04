@@ -425,7 +425,8 @@ public class LicenciamentoService {
         t.setValorBrutoTotal(valorTotal);
         t.setValorLiquidoRepasse(repasseAtleta);
         t.setValorComissaoPlataforma(valorTotal.subtract(repasseAtleta));
-        t.setPercentualComissao(config.getPercentualComissaoPlataforma());
+        // Snapshot coerente com a divisão realmente usada (global ou própria da atleta).
+        t.setPercentualComissao(BigDecimal.ONE.subtract(percRepasse));
         t.setTipoLicenca(tipoUso);
         t.setMoeda("BRL");
 

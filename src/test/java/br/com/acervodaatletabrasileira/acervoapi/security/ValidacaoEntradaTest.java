@@ -46,6 +46,7 @@ class ValidacaoEntradaTest {
     @MockBean FotografaService fotografaService;
     @MockBean LicenciamentoService licenciamentoService;
     @MockBean ConfiguracaoFiscalRepository configuracaoFiscalRepository;
+    @MockBean br.com.acervodaatletabrasileira.acervoapi.repository.AtletaRepository atletaRepository;
 
     @Test
     void cadastroFotografa_semEmailSenhaCurtaRecebe400ComCampos() {
