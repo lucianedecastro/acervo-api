@@ -199,6 +199,19 @@ public class ItemAcervoController {
      * na Blockchain. Ato administrativo, deliberadamente manual.
      */
     @Operation(
+            summary = "Gera a impressão digital (hash) da foto já existente do item",
+            description = "Para itens com foto enviada antes do cálculo de hash no upload. Baixa o original na Cloudinary e calcula o SHA-256, sem alterar a foto.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @PostMapping("/{id}/gerar-hash")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<ResponseEntity<ItemAcervoResponseDTO>> gerarHashFotoAtual(@PathVariable String id) {
+        return service.gerarHashFotoAtual(id)
+                .map(ItemAcervoResponseDTO::fromModel)
+                .map(ResponseEntity::ok);
+    }
+
+    @Operation(
             summary = "Registra o selo institucional (Blockchain) do item",
             description = "Grava na Blockchain o hash de integridade já calculado no upload da foto principal. Se o selo estiver PENDENTE, apenas consulta a confirmação (não reenvia).",
             security = @SecurityRequirement(name = "bearerAuth")
