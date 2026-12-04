@@ -95,7 +95,9 @@ public class AtletaController {
     @GetMapping
     public Flux<AtletaPublicoDTO> listar(
             @Parameter(description = "Filtrar por: HISTORICA, ATIVA ou ESPOLIO")
-            @RequestParam(required = false) Atleta.CategoriaAtleta categoria
+            @RequestParam(required = false) Atleta.CategoriaAtleta categoria,
+            @Parameter(description = "true: só atletas marcadas como pioneiras")
+            @RequestParam(required = false) Boolean pioneira
     ) {
         return chamadaDeAdmin().flatMapMany(admin -> {
             Flux<Atleta> atletas = atletaService.findAll()
@@ -103,6 +105,10 @@ public class AtletaController {
 
             if (categoria != null) {
                 atletas = atletas.filter(atleta -> atleta.getCategoria() == categoria);
+            }
+
+            if (pioneira != null) {
+                atletas = atletas.filter(atleta -> pioneira.equals(Boolean.TRUE.equals(atleta.getPioneira())));
             }
 
             return atletas.map(AtletaPublicoDTO::fromModel);
@@ -183,6 +189,16 @@ public class AtletaController {
         return atletaService.verificarAtleta(id, status, observacoes)
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(ResponseEntity.notFound().build());
+    }
+
+    @Operation(
+            summary = "Marca ou desmarca a atleta como pioneira",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{id}/pioneira")
+    public Mono<AtletaPublicoDTO> definirPioneira(@PathVariable String id, @RequestParam boolean valor) {
+        return atletaService.definirPioneira(id, valor).map(AtletaPublicoDTO::fromModel);
     }
 
     @Hidden

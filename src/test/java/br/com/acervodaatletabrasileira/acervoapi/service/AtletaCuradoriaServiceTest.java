@@ -59,7 +59,7 @@ class AtletaCuradoriaServiceTest {
     private static AtletaFormDTO form(String nome) {
         return new AtletaFormDTO(nome, null, null, null, null, List.of(), "bio", null,
                 null, null, null, false, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null);
     }
 
     @Test
@@ -107,6 +107,24 @@ class AtletaCuradoriaServiceTest {
 
         assertThat(salva.getNome()).isEqualTo("Maria Emma Hulda Lenk");
         assertThat(salva.getSlug()).isEqualTo("maria-lenk");
+    }
+
+    @Test
+    void definirPioneira_marcaEDesmarca() {
+        Atleta a = atleta("a1", "Maria", "maria");
+        when(atletas.findById("a1")).thenReturn(Mono.just(a));
+
+        assertThat(service.definirPioneira("a1", true).block().getPioneira()).isTrue();
+        assertThat(service.definirPioneira("a1", false).block().getPioneira()).isFalse();
+    }
+
+    @Test
+    void editarSemInformarPioneira_mantemOValor() {
+        Atleta existente = atleta("a1", "Maria", "maria");
+        existente.setPioneira(true);
+        when(atletas.findById("a1")).thenReturn(Mono.just(existente));
+
+        assertThat(service.update("a1", form("Maria")).block().getPioneira()).isTrue();
     }
 
     @Test

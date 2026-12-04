@@ -27,7 +27,10 @@ public record AtletaPublicoDTO(
          */
         FotoPerfilPublicaDTO fotoPerfil,
 
-        String statusAtleta
+        String statusAtleta,
+
+        /** Marcada como pioneira pela curadoria */
+        boolean pioneira
 ) {
 
     public static AtletaPublicoDTO fromModel(Atleta atleta) {
@@ -63,7 +66,8 @@ public record AtletaPublicoDTO(
                 atleta.getStatusVerificacao(),
                 fotoDestaqueUrl,
                 fotoPerfil,
-                atleta.getStatusAtleta()
+                atleta.getStatusAtleta(),
+                Boolean.TRUE.equals(atleta.getPioneira())
         );
     }
 }

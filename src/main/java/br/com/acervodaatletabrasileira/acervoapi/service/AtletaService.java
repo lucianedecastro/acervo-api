@@ -170,6 +170,7 @@ public class AtletaService {
         atleta.setComissaoPlataformaDiferenciada(dto.comissaoPlataformaDiferenciada());
 
         atleta.setFotoDestaqueUrl(dto.fotoDestaqueId());
+        atleta.setPioneira(Boolean.TRUE.equals(dto.pioneira()));
 
         atleta.setCriadoEm(Instant.now());
         atleta.setAtualizadoEm(Instant.now());
@@ -274,6 +275,9 @@ public class AtletaService {
                     existente.setComissaoPlataformaDiferenciada(dto.comissaoPlataformaDiferenciada());
 
                     existente.setFotoDestaqueUrl(dto.fotoDestaqueId());
+                    if (dto.pioneira() != null) {
+                        existente.setPioneira(dto.pioneira());
+                    }
                     if (dto.statusAtleta() != null && !dto.statusAtleta().isBlank()) {
                         existente.setStatusAtleta(dto.statusAtleta());
                     }
@@ -285,6 +289,18 @@ public class AtletaService {
                             : Mono.just(existente);
 
                     return comSlug.flatMap(atletaRepository::save);
+                });
+    }
+
+    /** Marca ou desmarca a atleta como pioneira (atalho da curadoria). */
+    public Mono<Atleta> definirPioneira(String id, boolean pioneira) {
+        return atletaRepository.findById(id)
+                .switchIfEmpty(Mono.error(new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Atleta não encontrada")))
+                .flatMap(atleta -> {
+                    atleta.setPioneira(pioneira);
+                    atleta.setAtualizadoEm(Instant.now());
+                    return atletaRepository.save(atleta);
                 });
     }
 
