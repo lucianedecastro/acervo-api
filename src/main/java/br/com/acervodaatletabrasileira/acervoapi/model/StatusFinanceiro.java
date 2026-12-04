@@ -15,8 +15,11 @@ public final class StatusFinanceiro {
     /** Pagamento confirmado pelo webhook do Asaas: único status que conta como dinheiro recebido. */
     public static final String LIQUIDADA = "LIQUIDADA";
 
-    /** Cobrança cancelada, vencida ou estornada no gateway. */
+    /** Cobrança cancelada, removida ou estornada no gateway. */
     public static final String CANCELADA_GATEWAY = "CANCELADA_GATEWAY";
+
+    /** Venceu sem pagamento. Ainda pode ser paga (vira LIQUIDADA se o Asaas confirmar). */
+    public static final String VENCIDA_GATEWAY = "VENCIDA_GATEWAY";
 
     /** Falha ao criar a cobrança no gateway. */
     public static final String ERRO_GATEWAY = "ERRO_GATEWAY";
@@ -28,6 +31,22 @@ public final class StatusFinanceiro {
     private static final java.util.Set<String> ALIASES_LIQUIDADA = java.util.Set.of("CONCLUIDA", "APROVADO");
 
     private StatusFinanceiro() {
+    }
+
+    /**
+     * Traduz o status da cobrança no Asaas (payment.status) para o status local.
+     * null quando o status não muda nada aqui.
+     */
+    public static String doStatusAsaas(String statusAsaas) {
+        if (statusAsaas == null) return null;
+        return switch (statusAsaas) {
+            case "RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "DUNNING_RECEIVED" -> LIQUIDADA;
+            case "REFUNDED", "REFUND_IN_PROGRESS", "CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE",
+                 "AWAITING_CHARGEBACK_REVERSAL" -> CANCELADA_GATEWAY;
+            case "OVERDUE", "DUNNING_REQUESTED" -> VENCIDA_GATEWAY;
+            case "PENDING", "AWAITING_RISK_ANALYSIS" -> PENDENTE_GATEWAY;
+            default -> null;
+        };
     }
 
     public static boolean liquidada(String status) {

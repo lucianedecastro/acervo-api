@@ -43,6 +43,9 @@ public class LicenciamentoController {
 
     private final LicenciamentoService service;
 
+    @org.springframework.beans.factory.annotation.Value("${asaas.webhook-token:}")
+    private String webhookToken;
+
     public LicenciamentoController(LicenciamentoService service) {
         this.service = service;
     }
@@ -145,6 +148,30 @@ public class LicenciamentoController {
     @PreAuthorize("hasRole('ADMIN')")
     public Flux<TransacaoResponseDTO> listarTodasTransacoes() {
         return service.listarTodasTransacoes();
+    }
+
+    @Operation(summary = "Busca a cobrança no Asaas e atualiza status, tarifa e valores líquidos",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @PostMapping("/admin/transacoes/{id}/sincronizar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<TransacaoResponseDTO> sincronizar(@PathVariable String id) {
+        return service.sincronizarComGateway(id);
+    }
+
+    @Operation(summary = "Só sandbox: simula o pagamento da cobrança e concilia",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @PostMapping("/admin/transacoes/{id}/simular-pagamento")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<TransacaoResponseDTO> simularPagamento(@PathVariable String id) {
+        return service.simularPagamentoSandbox(id);
+    }
+
+    @Operation(summary = "Situação da integração de pagamentos (ambiente, chave, webhook, contas)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @GetMapping("/admin/prontidao")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<java.util.Map<String, Object>> prontidao() {
+        return service.prontidaoPagamentos(webhookToken != null && !webhookToken.isBlank());
     }
 
     /* =====================================================

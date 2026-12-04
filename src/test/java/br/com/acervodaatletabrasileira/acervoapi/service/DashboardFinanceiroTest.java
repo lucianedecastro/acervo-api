@@ -84,4 +84,19 @@ class DashboardFinanceiroTest {
         assertThat(stats.faturamentoTotalBruto()).isEqualByComparingTo("350.00");
         assertThat(stats.totalComissoesPlataforma()).isEqualByComparingTo("52.50");
     }
+
+    @Test
+    void tarifaDoAsaasSaiDaParteDaPlataforma() {
+        Transacao paga = transacao(StatusFinanceiro.LIQUIDADA, "100.00", "85.00", "15.00");
+        paga.setTaxaGateway(new BigDecimal("1.99"));
+        Transacao pendente = transacao(StatusFinanceiro.PENDENTE_GATEWAY, "100.00", "85.00", "15.00");
+        pendente.setTaxaGateway(new BigDecimal("1.99"));
+        when(transacoes.findAll()).thenReturn(Flux.just(paga, pendente));
+
+        AdminDashboardStatsDTO stats = service.getAdminStats().block();
+
+        assertThat(stats.totalComissoesPlataforma()).isEqualByComparingTo("15.00");
+        assertThat(stats.totalTaxasGateway()).isEqualByComparingTo("1.99");
+        assertThat(stats.totalLiquidoPlataforma()).isEqualByComparingTo("13.01");
+    }
 }

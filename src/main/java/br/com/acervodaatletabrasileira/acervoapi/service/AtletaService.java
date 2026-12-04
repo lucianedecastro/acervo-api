@@ -457,6 +457,39 @@ public class AtletaService {
                 });
     }
 
+    /** Situação de recebimento de todas as atletas, com quantos itens cada uma oferece para licenciar. */
+    public Flux<br.com.acervodaatletabrasileira.acervoapi.dto.ContaRecebimentoDTO> listarContasRecebimento() {
+        return acervoRepository.findAll()
+                .filter(item -> !Boolean.TRUE.equals(item.getItemHistorico())
+                        && (item.getStatus() == StatusItemAcervo.DISPONIVEL_LICENCIAMENTO
+                        || Boolean.TRUE.equals(item.getDisponivelParaLicenciamento())))
+                .flatMapIterable(item -> item.getAtletasIds() == null ? java.util.List.<String>of() : item.getAtletasIds())
+                .collect(java.util.stream.Collectors.groupingBy(id -> id, java.util.stream.Collectors.counting()))
+                .flatMapMany(porAtleta -> atletaRepository.findAll()
+                        .map(a -> br.com.acervodaatletabrasileira.acervoapi.dto.ContaRecebimentoDTO.fromModel(
+                                a, porAtleta.getOrDefault(a.getId(), 0L).intValue())))
+                .sort(java.util.Comparator.comparing(c -> c.nome() == null ? "" : c.nome(), String.CASE_INSENSITIVE_ORDER));
+    }
+
+    private static final Pattern WALLET_ID =
+            Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+
+    /** Vincula (ou, com valor vazio, desvincula) o walletId Asaas usado no split. */
+    public Mono<Atleta> definirWalletRecebimento(String id, String walletId) {
+        String valor = walletId == null ? "" : walletId.trim();
+        if (!valor.isEmpty() && !WALLET_ID.matcher(valor).matches()) {
+            return Mono.error(new IllegalArgumentException(
+                    "walletId inválido: no Asaas ele tem o formato 00000000-0000-0000-0000-000000000000"));
+        }
+        return atletaRepository.findById(id)
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada")))
+                .flatMap(atleta -> {
+                    atleta.setGatewayAccountId(valor.isEmpty() ? null : valor);
+                    atleta.setAtualizadoEm(Instant.now());
+                    return atletaRepository.save(atleta);
+                });
+    }
+
     /* ==========================
        VINCULAÇÃO DE DOCUMENTOS LEGAIS
        ========================== */

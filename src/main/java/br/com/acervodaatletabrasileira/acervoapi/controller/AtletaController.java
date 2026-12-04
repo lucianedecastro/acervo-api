@@ -1,6 +1,7 @@
 package br.com.acervodaatletabrasileira.acervoapi.controller;
 
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaFormDTO;
+import br.com.acervodaatletabrasileira.acervoapi.dto.ContaRecebimentoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaAutoAtualizacaoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPerfilDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPublicoDTO;
@@ -201,6 +202,27 @@ public class AtletaController {
         return atletaService.definirPioneira(id, valor).map(AtletaPublicoDTO::fromModel);
     }
 
+    @Operation(
+            summary = "Vincula uma conta Asaas que a atleta já tem (walletId)",
+            description = "Alternativa à subconta, que exige conta-mãe com CNPJ no Asaas. " +
+                    "O walletId fica em Minha Conta > Integrações na conta Asaas da atleta. Vazio desvincula.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{id}/gateway/wallet")
+    public Mono<ContaRecebimentoDTO> definirWallet(@PathVariable String id, @RequestBody Map<String, String> corpo) {
+        return atletaService.definirWalletRecebimento(id, corpo == null ? null : corpo.get("walletId"))
+                .map(a -> ContaRecebimentoDTO.fromModel(a, 0));
+    }
+
+    @Operation(summary = "Situação de recebimento das atletas (identidade, contrato, conta Asaas)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/admin/recebimentos")
+    public Flux<ContaRecebimentoDTO> listarContasRecebimento() {
+        return atletaService.listarContasRecebimento();
+    }
+
     @Hidden
     @Operation(
             summary = "Provisiona a conta de recebimento (Asaas) da atleta",
@@ -210,12 +232,12 @@ public class AtletaController {
     )
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/gateway/subconta")
-    public Mono<ResponseEntity<Atleta>> provisionarContaPagamento(
+    public Mono<ResponseEntity<ContaRecebimentoDTO>> provisionarContaPagamento(
             @PathVariable String id,
             @RequestBody SubcontaPagamentoDTO dto
     ) {
         return atletaService.provisionarContaPagamento(id, dto)
-                .map(ResponseEntity::ok)
+                .map(a -> ResponseEntity.ok(ContaRecebimentoDTO.fromModel(a, 0)))
                 .defaultIfEmpty(ResponseEntity.notFound().build());
     }
 

@@ -88,6 +88,12 @@ public class DashboardService {
                             .reduce(BigDecimal.ZERO, BigDecimal::add)
                             .setScale(2, RoundingMode.HALF_UP);
 
+                    BigDecimal totalTaxas = liquidadas.stream()
+                            .map(Transacao::getTaxaGateway)
+                            .filter(Objects::nonNull)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add)
+                            .setScale(2, RoundingMode.HALF_UP);
+
                     return new AdminDashboardStatsDTO(
                             tuple.getT1(), // totalAtletas
                             tuple.getT2(), // totalItens
@@ -95,7 +101,9 @@ public class DashboardService {
                             tuple.getT4(), // itensAguardandoPublicacao
                             itensPorTipo,
                             faturamentoTotal,
-                            totalComissoes
+                            totalComissoes,
+                            totalTaxas,
+                            totalComissoes.subtract(totalTaxas)
                     );
                 }));
     }
