@@ -156,6 +156,18 @@ public class LicenciamentoService {
 
     public Mono<TransacaoResponseDTO> efetivarLicenciamento(PropostaLicenciamentoDTO proposta) {
 
+        if (!asaasService.isConfigurado()) {
+            return Mono.error(new IllegalStateException(
+                    "Pagamentos desativados: a chave do Asaas (ASAAS_API_KEY) não está configurada no servidor"));
+        }
+        if (proposta.nomeLicenciado() == null || proposta.nomeLicenciado().isBlank()) {
+            return Mono.error(new IllegalArgumentException("Informe o nome de quem está licenciando (comprador)"));
+        }
+        String documento = somenteDigitos(proposta.documentoIdentificadorLicenciado());
+        if (documento.length() != 11 && documento.length() != 14) {
+            return Mono.error(new IllegalArgumentException("Informe o CPF (11 dígitos) ou CNPJ (14 dígitos) do comprador"));
+        }
+
         return juridicoService.podeLicenciarItem(proposta.itemAcervoId())
                 .flatMap(podeLicenciar -> {
 
@@ -240,7 +252,7 @@ public class LicenciamentoService {
         dadosCliente.put("name", proposta.nomeLicenciado() != null
                 ? proposta.nomeLicenciado()
                 : "Licenciado não identificado");
-        dadosCliente.put("cpfCnpj", proposta.documentoIdentificadorLicenciado());
+        dadosCliente.put("cpfCnpj", somenteDigitos(proposta.documentoIdentificadorLicenciado()));
 
         return asaasService.criarCliente(dadosCliente)
                 .flatMap(cliente -> {
@@ -264,6 +276,8 @@ public class LicenciamentoService {
                                 transacaoSalva.setGatewayCustomerId(customerId);
                                 transacaoSalva.setGatewayId((String) cobranca.get("id"));
                                 transacaoSalva.setLinkPagamento((String) cobranca.get("invoiceUrl"));
+                                transacaoSalva.setStatusGateway((String) cobranca.get("status"));
+                                transacaoSalva.setErroGateway(null);
                                 transacaoSalva.setAtualizadoEm(Instant.now());
                                 return transacaoSalva;
                             });
@@ -271,6 +285,7 @@ public class LicenciamentoService {
                 .onErrorResume(erro -> {
                     log.error("Falha ao criar cobrança no Asaas para a transação {}", transacaoSalva.getId(), erro);
                     transacaoSalva.setStatusFinanceiro(StatusFinanceiro.ERRO_GATEWAY);
+                    transacaoSalva.setErroGateway(erro.getMessage());
                     transacaoSalva.setAtualizadoEm(Instant.now());
                     return Mono.just(transacaoSalva);
                 });
@@ -396,6 +411,67 @@ public class LicenciamentoService {
         } catch (Exception e) {
             throw new RuntimeException("Erro ao gerar hash do registro de licenciamento", e);
         }
+    }
+
+    /* =====================================================
+       CONCILIAÇÃO COM O GATEWAY
+       ===================================================== */
+
+    /**
+     * Busca a cobrança no Asaas e atualiza a transação (status, tarifa e
+     * valores líquidos). Mesmas regras do webhook; serve quando o webhook
+     * não chegou ou para conferir.
+     */
+    public Mono<TransacaoResponseDTO> sincronizarComGateway(String transacaoId) {
+        return transacaoComCobranca(transacaoId)
+                .flatMap(t -> asaasService.consultarCobranca(t.getGatewayId())
+                        .flatMap(pagamento -> {
+                            @SuppressWarnings("unchecked")
+                            Map<String, Object> p = (Map<String, Object>) pagamento;
+                            AsaasWebhookService.aplicarPagamento(t, p, Boolean.TRUE.equals(p.get("deleted")));
+                            return transacaoRepository.save(t);
+                        }))
+                .flatMap(this::comTitulo);
+    }
+
+    /** Só no sandbox: marca a cobrança como paga no Asaas e já concilia. */
+    public Mono<TransacaoResponseDTO> simularPagamentoSandbox(String transacaoId) {
+        return transacaoComCobranca(transacaoId)
+                .flatMap(t -> asaasService.confirmarPagamentoSandbox(t.getGatewayId()))
+                .then(sincronizarComGateway(transacaoId));
+    }
+
+    private Mono<Transacao> transacaoComCobranca(String transacaoId) {
+        return transacaoRepository.findById(transacaoId)
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Transação não encontrada")))
+                .flatMap(t -> t.getGatewayId() == null || t.getGatewayId().isBlank()
+                        ? Mono.error(new IllegalStateException(
+                                "Esta venda não tem cobrança no Asaas" +
+                                        (t.getErroGateway() != null ? " (" + t.getErroGateway() + ")" : "")))
+                        : Mono.just(t));
+    }
+
+    private Mono<TransacaoResponseDTO> comTitulo(Transacao t) {
+        return comTitulos(Flux.just(t)).next();
+    }
+
+    /** O que está pronto para cobrar de verdade (tela do admin). */
+    public Mono<Map<String, Object>> prontidaoPagamentos(boolean webhookConfigurado) {
+        return atletaRepository.findAll()
+                .filter(a -> a.getGatewayAccountId() != null && !a.getGatewayAccountId().isBlank())
+                .count()
+                .map(comConta -> {
+                    Map<String, Object> r = new HashMap<>();
+                    r.put("gatewayConfigurado", asaasService.isConfigurado());
+                    r.put("ambiente", asaasService.getAmbiente());
+                    r.put("webhookConfigurado", webhookConfigurado);
+                    r.put("atletasComContaRecebimento", comConta);
+                    return r;
+                });
+    }
+
+    private static String somenteDigitos(String valor) {
+        return valor == null ? "" : valor.replaceAll("\\D", "");
     }
 
     /* =====================================================
@@ -551,7 +627,12 @@ public class LicenciamentoService {
                 t.getDataTransacao(),
                 t.getStatusFinanceiro(),
                 t.getTipoLicenca(),
-                t.getLinkPagamento()
+                t.getLinkPagamento(),
+                t.getValorComissaoPlataforma(),
+                t.getTaxaGateway(),
+                t.getValorLiquidoPlataforma(),
+                t.getStatusGateway(),
+                t.getErroGateway()
         );
     }
 }

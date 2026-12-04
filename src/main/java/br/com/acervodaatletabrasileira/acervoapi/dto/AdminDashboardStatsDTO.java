@@ -12,5 +12,9 @@ public record AdminDashboardStatsDTO(
 
         // Novos campos financeiros para a gestão
         BigDecimal faturamentoTotalBruto,
-        BigDecimal totalComissoesPlataforma
+        BigDecimal totalComissoesPlataforma,
+        /** Tarifas cobradas pelo Asaas nas vendas pagas (saem da parte da plataforma). */
+        BigDecimal totalTaxasGateway,
+        /** O que fica de fato com a plataforma: comissões menos tarifas. */
+        BigDecimal totalLiquidoPlataforma
 ) {}
