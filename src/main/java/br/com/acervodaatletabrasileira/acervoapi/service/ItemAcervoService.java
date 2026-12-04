@@ -21,6 +21,12 @@ import reactor.core.scheduler.Schedulers;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -300,6 +306,97 @@ public class ItemAcervoService {
     }
 
     /* =====================================================
+       HASH DE FOTO JÁ EXISTENTE (ITENS ANTIGOS)
+       ===================================================== */
+
+    /**
+     * Calcula a impressão digital (SHA-256) da foto principal que já está
+     * guardada na Cloudinary, para itens cujas fotos foram enviadas antes
+     * do cálculo de hash no upload. Baixa o arquivo original (sem
+     * transformação nem marca d'água) e não altera a foto.
+     *
+     * Recusa se o item já tem selo registrado ou em andamento.
+     */
+    public Mono<ItemAcervo> gerarHashFotoAtual(String id) {
+
+        return repository.findById(id)
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Item não encontrado")))
+                .flatMap(item -> {
+
+                    if (item.getStatusBlockchain() == StatusBlockchain.REGISTRADO
+                            || item.getStatusBlockchain() == StatusBlockchain.PENDENTE) {
+                        return Mono.error(new IllegalStateException(
+                                "Item já tem selo registrado ou em andamento; a foto selada não pode mudar"
+                        ));
+                    }
+
+                    FotoAcervo foto = fotoPrincipal(item);
+                    if (foto == null || foto.getPublicId() == null || foto.getPublicId().isBlank()) {
+                        return Mono.error(new IllegalStateException("Item não possui foto enviada"));
+                    }
+
+                    return Mono.fromCallable(() -> hashDoArquivoOriginal(foto))
+                            .subscribeOn(Schedulers.boundedElastic())
+                            .flatMap(hash -> {
+                                item.setBlockchainContentHash(hash);
+                                item.setBlockchainFotoPublicId(foto.getPublicId());
+                                item.setStatusBlockchain(StatusBlockchain.NAO_REGISTRADO);
+                                item.setAtualizadoEm(Instant.now());
+                                return repository.save(item);
+                            });
+                });
+    }
+
+    /**
+     * Foto principal: a última marcada como destaque ou, sem destaque, a primeira
+     * (mesma regra do upload).
+     */
+    static FotoAcervo fotoPrincipal(ItemAcervo item) {
+        if (item.getFotos() == null || item.getFotos().isEmpty()) return null;
+        FotoAcervo escolhida = null;
+        for (FotoAcervo f : item.getFotos()) {
+            if (f.isDestaque()) escolhida = f;
+        }
+        return escolhida != null ? escolhida : item.getFotos().get(0);
+    }
+
+    /**
+     * SHA-256 do arquivo original guardado na Cloudinary.
+     */
+    protected String hashDoArquivoOriginal(FotoAcervo foto) throws Exception {
+        String url = urlOriginal(foto);
+        HttpRequest requisicao = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(60))
+                .GET()
+                .build();
+        HttpResponse<InputStream> resposta = HTTP.send(requisicao, HttpResponse.BodyHandlers.ofInputStream());
+        if (resposta.statusCode() != 200) {
+            resposta.body().close();
+            throw new IllegalStateException(
+                    "Não foi possível baixar a foto original na Cloudinary (HTTP " + resposta.statusCode() + ")");
+        }
+        try (InputStream entrada = resposta.body()) {
+            return calcularHashSHA256(entrada);
+        }
+    }
+
+    /**
+     * URL do arquivo original, sem transformação (portanto sem marca d'água).
+     */
+    protected String urlOriginal(FotoAcervo foto) {
+        var url = cloudinary.url().secure(true);
+        if (foto.getVersion() != null) {
+            url = url.version(foto.getVersion());
+        }
+        return url.generate(foto.getPublicId());
+    }
+
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(15))
+            .build();
+
+    /* =====================================================
        UPLOAD COM HASH INSTITUCIONAL
        ===================================================== */
 
@@ -385,13 +482,17 @@ public class ItemAcervoService {
        ===================================================== */
 
     private String calcularHashSHA256(File file) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
         try (FileInputStream fis = new FileInputStream(file)) {
-            byte[] buffer = new byte[1024];
-            int read;
-            while ((read = fis.read(buffer)) != -1) {
-                digest.update(buffer, 0, read);
-            }
+            return calcularHashSHA256(fis);
+        }
+    }
+
+    static String calcularHashSHA256(InputStream entrada) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = entrada.read(buffer)) != -1) {
+            digest.update(buffer, 0, read);
         }
         byte[] bytes = digest.digest();
         StringBuilder sb = new StringBuilder();
