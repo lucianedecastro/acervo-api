@@ -4,6 +4,7 @@ import br.com.acervodaatletabrasileira.acervoapi.dto.ExtratoAtletaDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.PropostaLicenciamentoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.SimulacaoFaturamentoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.TransacaoResponseDTO;
+import br.com.acervodaatletabrasileira.acervoapi.model.StatusFinanceiro;
 import br.com.acervodaatletabrasileira.acervoapi.model.*;
 import br.com.acervodaatletabrasileira.acervoapi.repository.*;
 import lombok.extern.slf4j.Slf4j;
@@ -55,8 +56,6 @@ public class LicenciamentoService {
     private final GovernancaService governancaService;
 
     private static final String CONFIG_ID = "GLOBAL_SETTINGS";
-    private static final BigDecimal DEFAULT_REPASSE = new BigDecimal("0.85");
-    private static final BigDecimal DEFAULT_COMISSAO = new BigDecimal("0.15");
 
     public LicenciamentoService(
             ItemAcervoRepository itemRepository,
@@ -86,18 +85,7 @@ public class LicenciamentoService {
 
     private Mono<ConfiguracaoFiscal> obterRegrasFiscais() {
         return configRepository.findById(CONFIG_ID)
-                .defaultIfEmpty(
-                        new ConfiguracaoFiscal(
-                                CONFIG_ID,
-                                DEFAULT_REPASSE,
-                                DEFAULT_COMISSAO,
-                                BigDecimal.ZERO,
-                                BigDecimal.ZERO,
-                                "Configuração padrão do sistema",
-                                Instant.now(),
-                                "SYSTEM"
-                        )
-                );
+                .defaultIfEmpty(ConfiguracaoFiscal.padrao());
     }
 
     /* =====================================================
@@ -116,7 +104,8 @@ public class LicenciamentoService {
                     return obterRegrasFiscais().flatMap(config ->
                             itemRepository.findById(proposta.itemAcervoId())
                                     .switchIfEmpty(Mono.error(new IllegalArgumentException("Item não encontrado")))
-                                    .zipWith(atletaRepository.findById(proposta.atletaId()))
+                                    .zipWith(atletaRepository.findById(proposta.atletaId())
+                                            .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada"))))
                                     .map(tuple -> {
 
                                         ItemAcervo item = tuple.getT1();
@@ -174,7 +163,8 @@ public class LicenciamentoService {
                     return obterRegrasFiscais().flatMap(config ->
                             itemRepository.findById(proposta.itemAcervoId())
                                     .switchIfEmpty(Mono.error(new IllegalArgumentException("Item não encontrado")))
-                                    .zipWith(atletaRepository.findById(proposta.atletaId()))
+                                    .zipWith(atletaRepository.findById(proposta.atletaId())
+                                            .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada"))))
                                     .flatMap(tuple -> {
 
                                         ItemAcervo item = tuple.getT1();
@@ -277,7 +267,7 @@ public class LicenciamentoService {
                 })
                 .onErrorResume(erro -> {
                     log.error("Falha ao criar cobrança no Asaas para a transação {}", transacaoSalva.getId(), erro);
-                    transacaoSalva.setStatusFinanceiro("ERRO_GATEWAY");
+                    transacaoSalva.setStatusFinanceiro(StatusFinanceiro.ERRO_GATEWAY);
                     transacaoSalva.setAtualizadoEm(Instant.now());
                     return Mono.just(transacaoSalva);
                 });
@@ -319,7 +309,7 @@ public class LicenciamentoService {
                             .switchIfEmpty(Mono.error(new IllegalArgumentException("Transação vinculada não encontrada")))
                             .flatMap(transacao -> {
 
-                                if (!"LIQUIDADA".equals(transacao.getStatusFinanceiro())) {
+                                if (!StatusFinanceiro.liquidada(transacao)) {
                                     return Mono.error(new IllegalStateException(
                                             "Carimbo institucional só pode ser emitido após a liquidação financeira (status atual: "
                                                     + transacao.getStatusFinanceiro() + ")"
@@ -437,7 +427,7 @@ public class LicenciamentoService {
         t.setMoeda("BRL");
 
         // Estado inicial financeiro
-        t.setStatusFinanceiro("PENDENTE_GATEWAY");
+        t.setStatusFinanceiro(StatusFinanceiro.PENDENTE_GATEWAY);
 
         // Prova institucional ainda não registrada
         t.setStatusRegistroInstitucional(StatusRegistroInstitucional.NAO_REGISTRADO);
@@ -496,7 +486,7 @@ public class LicenciamentoService {
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada")))
                 .flatMap(atleta ->
                         transacaoRepository.findByAtletaId(atletaId)
-                                .filter(t -> "LIQUIDADA".equals(t.getStatusFinanceiro()))
+                                .filter(StatusFinanceiro::liquidada)
                                 .collectList()
                                 .map(lista -> {
 

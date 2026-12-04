@@ -3,6 +3,7 @@ package br.com.acervodaatletabrasileira.acervoapi.service;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AdminDashboardStatsDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaDashboardStatsDTO;
 import br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo;
+import br.com.acervodaatletabrasileira.acervoapi.model.StatusFinanceiro;
 import br.com.acervodaatletabrasileira.acervoapi.model.Transacao;
 import br.com.acervodaatletabrasileira.acervoapi.model.ConfiguracaoFiscal;
 import br.com.acervodaatletabrasileira.acervoapi.repository.AtletaRepository;
@@ -15,6 +16,7 @@ import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Objects;
 import java.time.Instant;
 import java.util.stream.Collectors;
 
@@ -47,16 +49,7 @@ public class DashboardService {
      */
     public Mono<AdminDashboardStatsDTO> getAdminStats() {
         return configRepository.findById(CONFIG_ID)
-                .defaultIfEmpty(new ConfiguracaoFiscal(
-                        CONFIG_ID,
-                        new BigDecimal("0.85"),
-                        new BigDecimal("0.15"),
-                        BigDecimal.ZERO, // taxaPreservacaoHistorica (Novo)
-                        BigDecimal.ZERO, // custoFixoBlockchain (Novo)
-                        "Padrão",
-                        Instant.now(),
-                        "SYSTEM"
-                ))
+                .defaultIfEmpty(ConfiguracaoFiscal.padrao())
                 .flatMap(config -> Mono.zip(
                         atletaRepository.count(),
                         itemRepository.count(),
@@ -72,13 +65,27 @@ public class DashboardService {
                                     Collectors.counting()
                             ));
 
-                    BigDecimal faturamentoTotal = tuple.getT6().stream()
+                    // Só entra no faturamento o que o gateway confirmou como pago.
+                    // Pendentes, canceladas e com erro não são receita.
+                    var liquidadas = tuple.getT6().stream()
+                            .filter(StatusFinanceiro::liquidada)
+                            .toList();
+
+                    BigDecimal faturamentoTotal = liquidadas.stream()
                             .map(Transacao::getValorBrutoTotal)
+                            .filter(Objects::nonNull)
                             .reduce(BigDecimal.ZERO, BigDecimal::add)
                             .setScale(2, RoundingMode.HALF_UP);
 
-                    // Em vez de taxa fixa, usamos o que o Admin definiu na Tabela Fiscal
-                    BigDecimal totalComissoes = faturamentoTotal.multiply(config.getPercentualComissaoPlataforma())
+                    // Usa a comissão gravada em cada venda (snapshot do momento),
+                    // não a % de hoje: mudar a tabela fiscal não reescreve o passado.
+                    BigDecimal totalComissoes = liquidadas.stream()
+                            .map(t -> {
+                                if (t.getValorComissaoPlataforma() != null) return t.getValorComissaoPlataforma();
+                                if (t.getValorBrutoTotal() == null) return BigDecimal.ZERO;
+                                return t.getValorBrutoTotal().multiply(config.getPercentualComissaoPlataforma());
+                            })
+                            .reduce(BigDecimal.ZERO, BigDecimal::add)
                             .setScale(2, RoundingMode.HALF_UP);
 
                     return new AdminDashboardStatsDTO(
@@ -109,9 +116,14 @@ public class DashboardService {
                             itemRepository.countByAtletasIdsContainingAndStatus(atletaId, StatusItemAcervo.MEMORIAL),
                             transacaoRepository.findByAtletaId(atletaId).collectList()
                     ).map(tuple -> {
-                        // Aqui somamos o que já foi calculado no momento da venda (Snapshot)
-                        BigDecimal saldoTotalAtleta = tuple.getT5().stream()
+                        // Saldo = só repasses de vendas efetivamente pagas (LIQUIDADA).
+                        var liquidadas = tuple.getT5().stream()
+                                .filter(StatusFinanceiro::liquidada)
+                                .toList();
+
+                        BigDecimal saldoTotalAtleta = liquidadas.stream()
                                 .map(Transacao::getValorLiquidoRepasse)
+                                .filter(Objects::nonNull)
                                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                                 .setScale(2, RoundingMode.HALF_UP);
 
@@ -120,7 +132,7 @@ public class DashboardService {
                                 tuple.getT2(),
                                 tuple.getT3(),
                                 tuple.getT4(),
-                                (long) tuple.getT5().size(),
+                                (long) liquidadas.size(),
                                 saldoTotalAtleta
                         );
                     });

@@ -47,4 +47,27 @@ public class ConfiguracaoFiscal {
     private Instant atualizadoEm;
 
     private String atualizadoPor;
+
+    /* =====================================================
+       PADRÃO DO SISTEMA
+       ===================================================== */
+
+    public static final String ID_GLOBAL = "GLOBAL_SETTINGS";
+
+    /**
+     * Regras usadas enquanto o admin ainda não salvou nenhuma
+     * configuração: 85% atleta / 15% plataforma, sem taxas extras.
+     */
+    public static ConfiguracaoFiscal padrao() {
+        return new ConfiguracaoFiscal(
+                ID_GLOBAL,
+                new BigDecimal("0.85"),
+                new BigDecimal("0.15"),
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                "Configuração padrão do sistema",
+                null,
+                "SYSTEM"
+        );
+    }
 }
