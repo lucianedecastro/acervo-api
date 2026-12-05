@@ -122,6 +122,13 @@ public class SecurityConfig {
                     // Autenticidade é validada no controller via header próprio.
                     exchanges.pathMatchers(HttpMethod.POST, "/webhooks/asaas").permitAll();
 
+                /* ==========================
+                   2d. PEDIDO DE LICENCIAMENTO (SITE)
+                   ========================== */
+                    // Visitante pede o original sem conta; o download usa token secreto por e-mail.
+                    exchanges.pathMatchers(HttpMethod.POST, "/licenciamento/pedidos").permitAll();
+                    exchanges.pathMatchers(HttpMethod.GET, "/licenciamento/download/**").permitAll();
+
                     if (adminRegisterEnabled) {
                         // Bootstrap do primeiro admin: só deve ficar ligado temporariamente.
                         exchanges.pathMatchers(HttpMethod.POST,

@@ -9,6 +9,9 @@ import reactor.core.scheduler.Schedulers;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -114,5 +117,40 @@ public class CloudinaryService {
                 )
                 .secure(true)
                 .generate(publicId);
+    }
+
+    /* ==========================
+       DOWNLOAD DO ORIGINAL (LICENCIAMENTO PAGO)
+       ========================== */
+
+    /**
+     * Link assinado e temporário para baixar o arquivo original, sem marca
+     * d'água. Usa a API de download do Cloudinary (assinatura com o api_secret
+     * e expires_at), então o link deixa de funcionar depois da validade.
+     *
+     * @param nomeArquivo nome original (usado para descobrir a extensão)
+     */
+    public String gerarLinkDownloadOriginal(String publicId, String nomeArquivo, Duration validade) {
+        String formato = extensao(nomeArquivo);
+        Map<String, Object> opcoes = new HashMap<>();
+        opcoes.put("type", "upload");
+        opcoes.put("attachment", true);
+        opcoes.put("expires_at", Instant.now().plus(validade).getEpochSecond());
+        try {
+            return cloudinary.privateDownload(publicId, formato, opcoes);
+        } catch (Exception e) {
+            throw new IllegalStateException("Não foi possível gerar o link de download do original", e);
+        }
+    }
+
+    static String extensao(String nomeArquivo) {
+        if (nomeArquivo != null) {
+            int ponto = nomeArquivo.lastIndexOf('.');
+            if (ponto > 0 && ponto < nomeArquivo.length() - 1) {
+                String ext = nomeArquivo.substring(ponto + 1).toLowerCase();
+                if (ext.matches("[a-z0-9]{2,5}")) return ext;
+            }
+        }
+        return "jpg";
     }
 }

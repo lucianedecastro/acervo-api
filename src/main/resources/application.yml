@@ -28,6 +28,8 @@ management:
 app:
   # Endereço do site; usado no link do e-mail de recuperação de senha
   frontend-url: ${FRONTEND_URL:https://www.acervodaatletabrasileira.com.br}
+  # Quem recebe o aviso de novo pedido de licenciamento e de pagamento confirmado
+  curadoria-email: ${CURADORIA_EMAIL:}
   admin:
     register-enabled: ${ADMIN_REGISTER_ENABLED:false}
   swagger:
