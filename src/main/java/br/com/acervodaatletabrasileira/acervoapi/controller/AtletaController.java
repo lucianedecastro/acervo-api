@@ -128,9 +128,11 @@ public class AtletaController {
     @Operation(summary = "Busca o perfil completo da atleta pelo Slug (Dados + Acervo)")
     @GetMapping("/perfil/{slug}")
     public Mono<ResponseEntity<AtletaPerfilDTO>> buscarPorSlug(@PathVariable String slug) {
-        return chamadaDeAdmin().flatMap(admin -> atletaService.findBySlug(slug)
+        // Um endereço antigo também abre o perfil; a resposta traz o slug atual,
+        // e o site redireciona para ele.
+        return chamadaDeAdmin().flatMap(admin -> atletaService.findBySlugOuAnterior(slug)
                         .filter(atleta -> admin || AtletaService.isPublicavel(atleta)))
-                .flatMap(atleta -> atletaService.getPerfilCompletoBySlug(slug))
+                .flatMap(atletaService::getPerfilCompleto)
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(ResponseEntity.notFound().build());
     }
@@ -200,6 +202,17 @@ public class AtletaController {
     @PatchMapping("/{id}/pioneira")
     public Mono<AtletaPublicoDTO> definirPioneira(@PathVariable String id, @RequestParam boolean valor) {
         return atletaService.definirPioneira(id, valor).map(AtletaPublicoDTO::fromModel);
+    }
+
+    @Operation(
+            summary = "Atualiza o endereço público (slug) a partir do nome atual",
+            description = "O endereço anterior continua abrindo o perfil e redireciona para o novo.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{id}/slug")
+    public Mono<AtletaPublicoDTO> atualizarSlug(@PathVariable String id) {
+        return atletaService.atualizarSlug(id).map(AtletaPublicoDTO::fromModel);
     }
 
     @Operation(

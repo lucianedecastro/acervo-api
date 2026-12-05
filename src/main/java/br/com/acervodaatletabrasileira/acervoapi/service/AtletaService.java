@@ -20,6 +20,7 @@ import reactor.core.publisher.Mono;
 import java.text.Normalizer;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -77,19 +78,21 @@ public class AtletaService {
        ========================== */
 
     public Mono<AtletaPerfilDTO> getPerfilCompletoBySlug(String slug) {
-        return atletaRepository.findBySlug(slug)
+        return findBySlugOuAnterior(slug)
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada com o slug: " + slug)))
-                .flatMap(atleta ->
-                        // Só itens visíveis ao público, já como DTO (sem campos internos)
-                        acervoRepository.findByAtletasIdsContainingAndStatusIn(
-                                        atleta.getId(), StatusItemAcervo.statusPublicos())
-                                .map(ItemAcervoResponseDTO::fromModel)
-                                .collectList()
-                                .map(itens -> new AtletaPerfilDTO(
-                                        AtletaPublicoDTO.fromModel(atleta),
-                                        itens
-                                ))
-                );
+                .flatMap(this::getPerfilCompleto);
+    }
+
+    public Mono<AtletaPerfilDTO> getPerfilCompleto(Atleta atleta) {
+        // Só itens visíveis ao público, já como DTO (sem campos internos)
+        return acervoRepository.findByAtletasIdsContainingAndStatusIn(
+                        atleta.getId(), StatusItemAcervo.statusPublicos())
+                .map(ItemAcervoResponseDTO::fromModel)
+                .collectList()
+                .map(itens -> new AtletaPerfilDTO(
+                        AtletaPublicoDTO.fromModel(atleta),
+                        itens
+                ));
     }
 
     /* ==========================
@@ -106,6 +109,12 @@ public class AtletaService {
 
     public Mono<Atleta> findBySlug(String slug) {
         return atletaRepository.findBySlug(slug);
+    }
+
+    /** Slug atual ou, se não houver, um endereço antigo da atleta. */
+    public Mono<Atleta> findBySlugOuAnterior(String slug) {
+        return atletaRepository.findBySlug(slug)
+                .switchIfEmpty(Mono.defer(() -> atletaRepository.findFirstBySlugsAnteriores(slug)));
     }
 
     /* ==========================
@@ -222,12 +231,47 @@ public class AtletaService {
     }
 
     private Mono<String> slugUnico(String nome) {
+        return slugUnico(nome, null);
+    }
+
+    /**
+     * Slug livre a partir do nome. Um slug em uso (atual ou antigo) por outra atleta
+     * ganha um sufixo; o da própria atleta ({@code idAtual}) não conta como ocupado.
+     */
+    private Mono<String> slugUnico(String nome, String idAtual) {
         String base = generateSlug(nome);
-        return atletaRepository.findBySlug(base)
+        return findBySlugOuAnterior(base)
+                .filter(outra -> idAtual == null || !idAtual.equals(outra.getId()))
                 .hasElement()
-                .map(existe -> existe
+                .map(ocupado -> ocupado
                         ? base + "-" + java.util.UUID.randomUUID().toString().substring(0, 4)
                         : base);
+    }
+
+    /**
+     * Refaz o endereço público (slug) a partir do nome atual. O endereço anterior
+     * fica guardado em slugsAnteriores e continua levando ao perfil.
+     */
+    public Mono<Atleta> atualizarSlug(String id) {
+        return atletaRepository.findById(id)
+                .switchIfEmpty(Mono.error(new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Atleta não encontrada")))
+                .flatMap(atleta -> slugUnico(atleta.getNome(), atleta.getId())
+                        .flatMap(novo -> {
+                            String atual = atleta.getSlug();
+                            if (novo.equals(atual)) return Mono.just(atleta);
+
+                            List<String> anteriores = new java.util.ArrayList<>(
+                                    atleta.getSlugsAnteriores() == null ? List.of() : atleta.getSlugsAnteriores());
+                            anteriores.remove(novo);
+                            if (atual != null && !atual.isBlank() && !anteriores.contains(atual)) {
+                                anteriores.add(atual);
+                            }
+                            atleta.setSlugsAnteriores(anteriores);
+                            atleta.setSlug(novo);
+                            atleta.setAtualizadoEm(Instant.now());
+                            return atletaRepository.save(atleta);
+                        }));
     }
 
     /* ==========================
@@ -241,7 +285,8 @@ public class AtletaService {
                 .flatMap(existente -> {
 
                     // O slug é o endereço público do perfil: não muda quando o nome é
-                    // editado, para não quebrar links já compartilhados.
+                    // editado, para não quebrar links já compartilhados. Para refazê-lo
+                    // a partir do nome, a curadoria usa PATCH /atletas/{id}/slug.
                     if (dto.nome() != null && !dto.nome().isBlank()) {
                         existente.setNome(dto.nome().trim());
                     }

@@ -34,6 +34,14 @@ public class Atleta {
     @Indexed(unique = true)
     private String slug;
 
+    /**
+     * Endereços antigos do perfil. Quando a curadoria atualiza o slug (por exemplo,
+     * depois de corrigir o nome), o endereço anterior continua abrindo o perfil e o
+     * site redireciona para o novo.
+     */
+    @Indexed
+    private List<String> slugsAnteriores;
+
     @Indexed(unique = true)
     private String cpf;
 
