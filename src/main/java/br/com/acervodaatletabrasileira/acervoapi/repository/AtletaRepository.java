@@ -22,6 +22,9 @@ public interface AtletaRepository
      */
     Mono<Atleta> findBySlug(String slug);
 
+    /** Busca a atleta que já usou este slug (endereço antigo do perfil). */
+    Mono<Atleta> findFirstBySlugsAnteriores(String slug);
+
     /**
      * Busca atletas pelo nome (case-insensitive).
      * Útil para mecanismos de busca no site.

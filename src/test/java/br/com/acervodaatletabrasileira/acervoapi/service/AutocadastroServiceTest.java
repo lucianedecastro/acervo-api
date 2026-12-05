@@ -35,6 +35,7 @@ class AutocadastroServiceTest {
         when(atletas.findByEmail(any())).thenReturn(Mono.empty());
         when(fotografas.findByEmail(any())).thenReturn(Mono.empty());
         when(atletas.findBySlug(any())).thenReturn(Mono.empty());
+        when(atletas.findFirstBySlugsAnteriores(any())).thenReturn(Mono.empty());
         when(atletas.findByCpf(any())).thenReturn(Mono.empty());
         when(atletas.save(any(Atleta.class))).thenAnswer(i -> Mono.just(i.getArgument(0)));
         service = new AtletaService(atletas, mock(ItemAcervoRepository.class), encoder, null,
