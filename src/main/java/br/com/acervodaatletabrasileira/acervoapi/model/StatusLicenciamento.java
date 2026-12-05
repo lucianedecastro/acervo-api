@@ -10,7 +10,8 @@ package br.com.acervodaatletabrasileira.acervoapi.model;
  */
 public enum StatusLicenciamento {
 
-    SOLICITADO,          // Proposta criada
+    SOLICITADO,          // Proposta criada (ou pedido feito pelo site)
+    AGUARDANDO_PAGAMENTO,// Curadoria aprovou o pedido; cobrança enviada
     EM_ANALISE_JURIDICA, // Jurídico avaliando
     APROVADO,            // Autorizado para uso
     NEGADO,              // Bloqueado juridicamente

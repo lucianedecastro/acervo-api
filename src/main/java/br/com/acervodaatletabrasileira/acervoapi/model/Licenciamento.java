@@ -64,6 +64,38 @@ public class Licenciamento {
      */
     private String documentoIdentificadorLicenciado;
 
+    /** E-mail de quem licencia: recebe o link de pagamento e o de download. */
+    private String emailLicenciado;
+
+    private String telefoneLicenciado;
+
+    /** Onde e como a imagem será usada, nas palavras de quem pede. */
+    private String descricaoUso;
+
+    /** PEDIDO_SITE (formulário público) ou CURADORIA (criado no admin). */
+    private String origem;
+
+    /** Prazo de uso em meses definido pela curadoria (null = uso pontual). */
+    private Integer prazoMeses;
+
+    private String motivoNegativa;
+
+    /* =====================================================
+       ENTREGA DO ORIGINAL (PÓS-PAGAMENTO)
+       ===================================================== */
+
+    private Instant pagamentoConfirmadoEm;
+
+    /** SHA-256 do token do link de download; o token em si só vai no e-mail. */
+    @Indexed
+    private String tokenDownloadHash;
+
+    private Instant downloadExpiraEm;
+
+    private Integer downloadsRealizados;
+
+    private Instant linkDownloadEnviadoEm;
+
     /* =====================================================
        REGRAS DO USO LICENCIADO
        ===================================================== */

@@ -8,6 +8,8 @@ import br.com.acervodaatletabrasileira.acervoapi.model.StatusFinanceiro;
 import br.com.acervodaatletabrasileira.acervoapi.model.*;
 import br.com.acervodaatletabrasileira.acervoapi.repository.*;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -59,6 +61,14 @@ public class LicenciamentoService {
     private final GovernancaService governancaService;
 
     private static final String CONFIG_ID = "GLOBAL_SETTINGS";
+
+    /** Entrega do original quando o pagamento é confirmado (opcional nos testes). */
+    private PedidoLicenciamentoService posPagamento;
+
+    @Autowired(required = false)
+    public void setPosPagamento(@Lazy PedidoLicenciamentoService posPagamento) {
+        this.posPagamento = posPagamento;
+    }
 
     public LicenciamentoService(
             ItemAcervoRepository itemRepository,
@@ -226,7 +236,10 @@ public class LicenciamentoService {
                                                 .flatMap(tSalva -> {
                                                     licenca.setTransacaoId(tSalva.getId());
                                                     return licenciamentoRepository.save(licenca)
-                                                            .then(processarPagamentoGateway(tSalva, atleta, proposta))
+                                                            .then(processarPagamentoGateway(tSalva, atleta,
+                                                                    proposta.nomeLicenciado(),
+                                                                    proposta.documentoIdentificadorLicenciado(),
+                                                                    null))
                                                             .flatMap(transacaoRepository::save);
                                                 })
                                                 .map(this::mapToResponseDTO);
@@ -249,13 +262,18 @@ public class LicenciamentoService {
     private Mono<Transacao> processarPagamentoGateway(
             Transacao transacaoSalva,
             Atleta atleta,
-            PropostaLicenciamentoDTO proposta
+            String nomeLicenciado,
+            String documentoLicenciado,
+            String emailLicenciado
     ) {
         Map<String, Object> dadosCliente = new HashMap<>();
-        dadosCliente.put("name", proposta.nomeLicenciado() != null
-                ? proposta.nomeLicenciado()
+        dadosCliente.put("name", nomeLicenciado != null && !nomeLicenciado.isBlank()
+                ? nomeLicenciado
                 : "Licenciado não identificado");
-        dadosCliente.put("cpfCnpj", somenteDigitos(proposta.documentoIdentificadorLicenciado()));
+        dadosCliente.put("cpfCnpj", somenteDigitos(documentoLicenciado));
+        if (emailLicenciado != null && !emailLicenciado.isBlank()) {
+            dadosCliente.put("email", emailLicenciado);
+        }
 
         return asaasService.criarCliente(dadosCliente)
                 .flatMap(cliente -> {
@@ -292,6 +310,53 @@ public class LicenciamentoService {
                     transacaoSalva.setAtualizadoEm(Instant.now());
                     return Mono.just(transacaoSalva);
                 });
+    }
+
+    /* =====================================================
+       COBRANÇA DE UM PEDIDO APROVADO PELA CURADORIA
+       ===================================================== */
+
+    /**
+     * Cria a Transacao e a cobrança (com split) para um pedido feito pelo site
+     * que a curadoria aprovou. Mesmas regras da efetivação: item licenciável,
+     * autorizações para uso comercial e conta de recebimento da atleta.
+     *
+     * Devolve a Transacao já com o link de pagamento, ou com ERRO_GATEWAY
+     * (o chamador decide o que fazer com o pedido).
+     */
+    public Mono<Transacao> gerarCobrancaDoPedido(Licenciamento pedido, BigDecimal valor) {
+        if (!asaasService.isConfigurado()) {
+            return Mono.error(new IllegalStateException(
+                    "Pagamentos desativados: a chave do Asaas (ASAAS_API_KEY) não está configurada no servidor"));
+        }
+        return obterRegrasFiscais().flatMap(config ->
+                itemRepository.findById(pedido.getItemAcervoId())
+                        .switchIfEmpty(Mono.error(new IllegalArgumentException("Item não encontrado")))
+                        .zipWith(atletaRepository.findById(pedido.getAtletaId())
+                                .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada"))))
+                        .flatMap(tuple -> {
+                            ItemAcervo item = tuple.getT1();
+                            Atleta atleta = tuple.getT2();
+
+                            if (!item.podeSerLicenciado()) {
+                                return Mono.error(new IllegalStateException("Item não está mais disponível para licenciamento"));
+                            }
+                            AutorizacaoImagemService.exigirAutorizacoesSeComercial(item, pedido.getTipoUso());
+
+                            if (atleta.getGatewayAccountId() == null || atleta.getGatewayAccountId().isBlank()) {
+                                return Mono.error(new IllegalStateException(
+                                        "A atleta ainda não tem conta de recebimento no Asaas (Admin > Recebimentos)"));
+                            }
+
+                            Transacao transacao = criarObjetoTransacao(item, atleta, config, valor, pedido.getTipoUso());
+                            return transacaoRepository.save(transacao)
+                                    .flatMap(tSalva -> processarPagamentoGateway(tSalva, atleta,
+                                            pedido.getNomeLicenciado(),
+                                            pedido.getDocumentoIdentificadorLicenciado(),
+                                            pedido.getEmailLicenciado()))
+                                    .flatMap(transacaoRepository::save);
+                        })
+        );
     }
 
     /* =====================================================
@@ -434,6 +499,14 @@ public class LicenciamentoService {
                             AsaasWebhookService.aplicarPagamento(t, p, Boolean.TRUE.equals(p.get("deleted")));
                             return transacaoRepository.save(t);
                         }))
+                .flatMap(t -> posPagamento == null || !StatusFinanceiro.liquidada(t)
+                        ? Mono.just(t)
+                        : posPagamento.aoConfirmarPagamento(t)
+                                .onErrorResume(e -> {
+                                    log.error("Falha na entrega pós-pagamento da transação {}", t.getId(), e);
+                                    return Mono.empty();
+                                })
+                                .thenReturn(t))
                 .flatMap(this::comTitulo);
     }
 

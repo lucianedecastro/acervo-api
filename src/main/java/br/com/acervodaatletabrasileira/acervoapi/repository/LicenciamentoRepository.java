@@ -12,6 +12,10 @@ public interface LicenciamentoRepository
 
     Flux<Licenciamento> findByAtletaId(String atletaId);
 
+    Mono<Licenciamento> findFirstByTransacaoId(String transacaoId);
+
+    Mono<Licenciamento> findByTokenDownloadHash(String tokenDownloadHash);
+
     /* =====================================================
        AUDITORIA E PROVA DE USO (INCREMENTO)
        ===================================================== */

@@ -4,6 +4,8 @@ import br.com.acervodaatletabrasileira.acervoapi.model.StatusFinanceiro;
 import br.com.acervodaatletabrasileira.acervoapi.model.Transacao;
 import br.com.acervodaatletabrasileira.acervoapi.repository.TransacaoRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -45,8 +47,16 @@ public class AsaasWebhookService {
             "PAYMENT_REFUNDED", "REFUNDED"
     );
 
+    /** Entrega do original quando o pagamento é confirmado (opcional nos testes). */
+    private PedidoLicenciamentoService posPagamento;
+
     public AsaasWebhookService(TransacaoRepository transacaoRepository) {
         this.transacaoRepository = transacaoRepository;
+    }
+
+    @Autowired(required = false)
+    public void setPosPagamento(@Lazy PedidoLicenciamentoService posPagamento) {
+        this.posPagamento = posPagamento;
     }
 
     @SuppressWarnings("unchecked")
@@ -85,6 +95,15 @@ public class AsaasWebhookService {
                                 .doOnNext(t -> log.info("Transação {} conciliada pelo evento {}: {}",
                                         t.getId(), evento, t.getStatusFinanceiro()))
                         : Mono.empty())
+                // Pagamento confirmado: aprova a licença e envia o original.
+                // Uma falha aqui não pode fazer o Asaas reenviar o webhook sem fim.
+                .flatMap(t -> posPagamento == null || !StatusFinanceiro.liquidada(t)
+                        ? Mono.empty()
+                        : posPagamento.aoConfirmarPagamento(t)
+                                .onErrorResume(e -> {
+                                    log.error("Falha na entrega pós-pagamento da transação {}", t.getId(), e);
+                                    return Mono.empty();
+                                }))
                 .then();
     }
 
