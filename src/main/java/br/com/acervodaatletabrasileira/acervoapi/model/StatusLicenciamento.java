@@ -16,5 +16,17 @@ public enum StatusLicenciamento {
     APROVADO,            // Autorizado para uso
     NEGADO,              // Bloqueado juridicamente
     CANCELADO,           // Cancelado administrativamente
-    FINALIZADO           // Licenciamento expirado
+    FINALIZADO,          // Licenciamento expirado
+    /** Registros da primeira versão do sistema (e qualquer status antigo desconhecido). */
+    PENDENTE;
+
+    /** Lê o status do banco sem quebrar com valores de versões anteriores. */
+    public static StatusLicenciamento doBanco(String valor) {
+        if (valor == null || valor.isBlank()) return null;
+        try {
+            return valueOf(valor.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return PENDENTE;
+        }
+    }
 }
