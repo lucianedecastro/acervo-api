@@ -5,6 +5,7 @@ import br.com.acervodaatletabrasileira.acervoapi.dto.ContaRecebimentoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaAutoAtualizacaoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPerfilDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPublicoDTO;
+import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaMapaDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaRegistroDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.SubcontaPagamentoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta;
@@ -116,6 +117,20 @@ public class AtletaController {
         });
     }
 
+    @Operation(summary = "Atletas com cidade natal informada, para a página Mapa")
+    @GetMapping("/mapa")
+    public Flux<AtletaMapaDTO> mapa(
+            @Parameter(description = "Sigla do estado de nascimento, ex.: SC")
+            @RequestParam(required = false) String uf
+    ) {
+        String sigla = uf == null || uf.isBlank() ? null : uf.trim().toUpperCase(java.util.Locale.ROOT);
+        return atletaService.findAll()
+                .filter(AtletaService::isPublicavel)
+                .filter(AtletaMapaDTO::temLugar)
+                .map(AtletaMapaDTO::fromModel)
+                .filter(dto -> sigla == null || sigla.equals(dto.naturalidade().getUf()));
+    }
+
     @Operation(summary = "Busca os dados públicos de uma atleta pelo ID")
     @GetMapping("/{id}")
     public Mono<ResponseEntity<AtletaPublicoDTO>> buscarPorId(@PathVariable String id) {
@@ -159,7 +174,7 @@ public class AtletaController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Mono<Atleta> criar(@RequestBody AtletaFormDTO dto) {
+    public Mono<Atleta> criar(@Valid @RequestBody AtletaFormDTO dto) {
         return atletaService.create(dto);
     }
 
@@ -171,7 +186,7 @@ public class AtletaController {
     @PutMapping("/{id}")
     public Mono<ResponseEntity<Atleta>> atualizar(
             @PathVariable String id,
-            @RequestBody AtletaFormDTO dto
+            @Valid @RequestBody AtletaFormDTO dto
     ) {
         return atletaService.update(id, dto)
                 .map(ResponseEntity::ok)

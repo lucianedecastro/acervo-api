@@ -1,5 +1,7 @@
 package br.com.acervodaatletabrasileira.acervoapi.dto;
 
+import br.com.acervodaatletabrasileira.acervoapi.model.LocalAtleta;
+import jakarta.validation.Valid;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta.TipoChavePix;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.Size;
@@ -32,5 +34,7 @@ public record AtletaAutoAtualizacaoDTO(
         @Size(max = 100) String banco,
         @Size(max = 30) String agencia,
         @Size(max = 40) String conta,
-        @Size(max = 40) String tipoConta
+        @Size(max = 40) String tipoConta,
+        /** Cidade natal. Nulo mantém; sem estado ou cidade apaga. */
+        @Valid LocalAtleta naturalidade
 ) {}

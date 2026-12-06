@@ -5,6 +5,7 @@ import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaFormDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPerfilDTO;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta;
 import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
+import br.com.acervodaatletabrasileira.acervoapi.model.LocalAtleta;
 import br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.repository.AtletaRepository;
 import br.com.acervodaatletabrasileira.acervoapi.repository.FotografaRepository;
@@ -59,7 +60,7 @@ class AtletaCuradoriaServiceTest {
     private static AtletaFormDTO form(String nome) {
         return new AtletaFormDTO(nome, null, null, null, null, List.of(), "bio", null,
                 null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null);
+                null, null, null, null, null);
     }
 
     @Test
@@ -163,7 +164,7 @@ class AtletaCuradoriaServiceTest {
         when(atletas.findById("a1")).thenReturn(Mono.just(existente));
 
         AtletaAutoAtualizacaoDTO dto = new AtletaAutoAtualizacaoDTO("Mari", "Nova bio", List.of("m1"),
-                null, null, null, "  ", null, null, null, null, null, null);
+                null, null, null, "  ", null, null, null, null, null, null, null);
         Atleta salva = service.atualizarMeuPerfil("a1", dto).block();
 
         assertThat(salva.getBiografia()).isEqualTo("Nova bio");
@@ -173,5 +174,36 @@ class AtletaCuradoriaServiceTest {
         assertThat(salva.getEmail()).isEqualTo("m@x.com");
         assertThat(salva.getStatusAtleta()).isEqualTo("ATIVO");
         assertThat(salva.getCategoria()).isEqualTo(Atleta.CategoriaAtleta.HISTORICA);
+    }
+
+    @Test
+    void autoAtualizacao_gravaCidadeNatalNormalizada() {
+        Atleta existente = atleta("a1", "Maria", "maria");
+        when(atletas.findById("a1")).thenReturn(Mono.just(existente));
+
+        LocalAtleta natal = new LocalAtleta(" sc ", " Joinville ", 4209102, -26.3045, -48.8487);
+        AtletaAutoAtualizacaoDTO dto = new AtletaAutoAtualizacaoDTO(null, "bio", null,
+                null, null, null, null, null, null, null, null, null, null, natal);
+        Atleta salva = service.atualizarMeuPerfil("a1", dto).block();
+
+        assertThat(salva.getNaturalidade().getUf()).isEqualTo("SC");
+        assertThat(salva.getNaturalidade().getCidade()).isEqualTo("Joinville");
+        assertThat(salva.getNaturalidade().getCodigoIbge()).isEqualTo(4209102);
+    }
+
+    @Test
+    void edicaoDaCuradoria_cidadeNatalNulaMantemEVaziaApaga() {
+        Atleta existente = atleta("a1", "Maria", "maria");
+        existente.setNaturalidade(new LocalAtleta("SC", "Lages", null, null, null));
+        when(atletas.findById("a1")).thenReturn(Mono.just(existente));
+
+        Atleta mantida = service.update("a1", form("Maria")).block();
+        assertThat(mantida.getNaturalidade().getCidade()).isEqualTo("Lages");
+
+        AtletaFormDTO apagar = new AtletaFormDTO("Maria", null, null, null, null, List.of(), "bio", null,
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, new LocalAtleta(null, null, null, null, null));
+        Atleta apagada = service.update("a1", apagar).block();
+        assertThat(apagada.getNaturalidade()).isNull();
     }
 }

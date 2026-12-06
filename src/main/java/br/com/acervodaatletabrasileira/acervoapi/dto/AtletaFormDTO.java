@@ -1,5 +1,7 @@
 package br.com.acervodaatletabrasileira.acervoapi.dto;
 
+import br.com.acervodaatletabrasileira.acervoapi.model.LocalAtleta;
+import jakarta.validation.Valid;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta.TipoChavePix;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta.CategoriaAtleta;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -118,5 +120,12 @@ public record AtletaFormDTO(
         String statusAtleta,
 
         @Schema(description = "Marca a atleta como pioneira (seção Pioneiras). Nulo mantém o valor atual.")
-        Boolean pioneira
+        Boolean pioneira,
+
+        // ==========================
+        // CIDADE NATAL (MAPA)
+        // ==========================
+
+        @Schema(description = "Cidade natal. Nulo mantém; sem estado ou cidade apaga.")
+        @Valid LocalAtleta naturalidade
 ) {}
