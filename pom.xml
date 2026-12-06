@@ -93,6 +93,12 @@
 			<version>2.5.0</version>
 		</dependency>
 
+		<!-- Relatórios em Excel (.xlsx) para a curadoria -->
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi-ooxml</artifactId>
+			<version>5.3.0</version>
+		</dependency>
 		<!-- Conferência automática de assinatura digital em contratos (PDF) -->
 		<dependency>
 			<groupId>org.apache.pdfbox</groupId>

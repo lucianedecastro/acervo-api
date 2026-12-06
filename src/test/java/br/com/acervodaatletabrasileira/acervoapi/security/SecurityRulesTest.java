@@ -117,6 +117,13 @@ class SecurityRulesTest {
     }
 
     @Test
+    void relatorios_anonimo401_atleta403() {
+        client.get().uri("/admin/relatorios/panorama.pdf").exchange().expectStatus().isUnauthorized();
+        client.mutateWith(mockUser("a@a.com").roles("ATLETA")).get().uri("/admin/relatorios/linha-do-tempo.xlsx")
+                .exchange().expectStatus().isForbidden();
+    }
+
+    @Test
     void pioneirasAdmin_anonimoRecebe401() {
         client.get().uri("/pioneiras/admin").exchange().expectStatus().isUnauthorized();
     }
