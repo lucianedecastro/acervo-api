@@ -69,6 +69,13 @@ public class Atleta {
     private Boolean pioneira = false;
 
     /* =====================================================
+       CIDADE NATAL (MAPA)
+       ===================================================== */
+
+    /** Cidade natal. */
+    private LocalAtleta naturalidade;
+
+    /* =====================================================
        GESTÃO JURÍDICA E CONTRATUAL
        ===================================================== */
 

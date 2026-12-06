@@ -1,5 +1,6 @@
 package br.com.acervodaatletabrasileira.acervoapi.service;
 
+import br.com.acervodaatletabrasileira.acervoapi.model.LocalAtleta;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaAutoAtualizacaoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaFormDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoResponseDTO;
@@ -180,6 +181,7 @@ public class AtletaService {
 
         atleta.setFotoDestaqueUrl(dto.fotoDestaqueId());
         atleta.setPioneira(Boolean.TRUE.equals(dto.pioneira()));
+        atleta.setNaturalidade(LocalAtleta.paraGravar(dto.naturalidade()));
 
         atleta.setCriadoEm(Instant.now());
         atleta.setAtualizadoEm(Instant.now());
@@ -329,6 +331,9 @@ public class AtletaService {
                     if (dto.statusAtleta() != null && !dto.statusAtleta().isBlank()) {
                         existente.setStatusAtleta(dto.statusAtleta());
                     }
+                    if (dto.naturalidade() != null) {
+                        existente.setNaturalidade(LocalAtleta.paraGravar(dto.naturalidade()));
+                    }
 
                     existente.setAtualizadoEm(Instant.now());
 
@@ -380,6 +385,9 @@ public class AtletaService {
                     atleta.setAgencia(vazioParaNull(dto.agencia()));
                     atleta.setConta(vazioParaNull(dto.conta()));
                     atleta.setTipoConta(vazioParaNull(dto.tipoConta()));
+                    if (dto.naturalidade() != null) {
+                        atleta.setNaturalidade(LocalAtleta.paraGravar(dto.naturalidade()));
+                    }
                     atleta.setAtualizadoEm(Instant.now());
                     return atletaRepository.save(atleta);
                 });

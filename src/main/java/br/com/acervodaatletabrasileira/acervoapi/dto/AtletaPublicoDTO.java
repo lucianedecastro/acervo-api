@@ -1,5 +1,6 @@
 package br.com.acervodaatletabrasileira.acervoapi.dto;
 
+import br.com.acervodaatletabrasileira.acervoapi.model.LocalAtleta;
 import br.com.acervodaatletabrasileira.acervoapi.model.Atleta;
 import java.util.List;
 
@@ -30,7 +31,10 @@ public record AtletaPublicoDTO(
         String statusAtleta,
 
         /** Marcada como pioneira pela curadoria */
-        boolean pioneira
+        boolean pioneira,
+
+        /** Cidade natal (mapa) */
+        LocalAtleta naturalidade
 ) {
 
     public static AtletaPublicoDTO fromModel(Atleta atleta) {
@@ -67,7 +71,8 @@ public record AtletaPublicoDTO(
                 fotoDestaqueUrl,
                 fotoPerfil,
                 atleta.getStatusAtleta(),
-                Boolean.TRUE.equals(atleta.getPioneira())
+                Boolean.TRUE.equals(atleta.getPioneira()),
+                atleta.getNaturalidade()
         );
     }
 }
