@@ -293,6 +293,9 @@ public class SecurityConfig {
                 "Accept"
         ));
 
+        // Permite ao site ler o nome dos arquivos baixados (relatórios, contratos)
+        config.setExposedHeaders(List.of("Content-Disposition"));
+
         config.setAllowCredentials(corsAllowCredentials);
 
         UrlBasedCorsConfigurationSource source =
