@@ -41,6 +41,25 @@ public class PessoaNaImagem {
     /** Motivo da recusa ou da revogação. */
     private String motivo;
 
+    /** Usos que a pessoa autorizou, conferidos no termo. Vazio em autorizações antigas = todos. */
+    private java.util.List<UsoAutorizadoImagem> usosAutorizados;
+    /** A pessoa quer entrar no rateio das licenças pagas deste item (pagamento dividido: fase futura). */
+    private Boolean aceitaRateio;
+
+    /** Autorizou este uso (níveis cumulativos: COMERCIAL inclui EDITORIAL e PESQUISA). */
+    public boolean autoriza(UsoAutorizadoImagem uso) {
+        if (statusEfetivo() != StatusAutorizacaoImagem.AUTORIZADA) return false;
+        if (usosAutorizados == null || usosAutorizados.isEmpty()) return true;
+        return usosAutorizados.stream().anyMatch(u -> u.ordinal() >= uso.ordinal());
+    }
+
+    /** Nível mais alto autorizado, ou null se não autorizou. */
+    public UsoAutorizadoImagem nivelAutorizado() {
+        if (statusEfetivo() != StatusAutorizacaoImagem.AUTORIZADA) return null;
+        if (usosAutorizados == null || usosAutorizados.isEmpty()) return UsoAutorizadoImagem.COMERCIAL;
+        return usosAutorizados.stream().max(java.util.Comparator.naturalOrder()).orElse(null);
+    }
+
     public boolean estaIdentificada() {
         return !Boolean.FALSE.equals(identificada);
     }

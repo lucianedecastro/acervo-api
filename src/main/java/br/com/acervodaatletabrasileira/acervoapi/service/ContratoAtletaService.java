@@ -102,7 +102,7 @@ public class ContratoAtletaService {
     }
 
     /** Item oferecido para licenciamento (histórico/memorial nunca é). */
-    static boolean licenciavel(ItemAcervo item) {
+    public static boolean licenciavel(ItemAcervo item) {
         return !Boolean.TRUE.equals(item.getItemHistorico())
                 && (item.getStatus() == StatusItemAcervo.DISPONIVEL_LICENCIAMENTO
                 || Boolean.TRUE.equals(item.getDisponivelParaLicenciamento()));

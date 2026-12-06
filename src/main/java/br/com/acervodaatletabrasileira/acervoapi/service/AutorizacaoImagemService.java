@@ -8,7 +8,9 @@ import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.model.PessoaNaImagem;
 import br.com.acervodaatletabrasileira.acervoapi.model.PresencaImagem;
 import br.com.acervodaatletabrasileira.acervoapi.model.StatusAutorizacaoImagem;
+import br.com.acervodaatletabrasileira.acervoapi.model.StatusItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.model.TipoDecisao;
+import br.com.acervodaatletabrasileira.acervoapi.model.UsoAutorizadoImagem;
 import br.com.acervodaatletabrasileira.acervoapi.repository.AtletaRepository;
 import br.com.acervodaatletabrasileira.acervoapi.repository.ItemAcervoRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +25,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Autorização das OUTRAS pessoas que aparecem num item oferecido para licenciamento.
+ * Autorização das OUTRAS pessoas que aparecem num item do acervo.
  *
  * Regra (Luciane, 2026-12-04): só pesa para licenciar. Memória e pesquisa seguem abertas.
  * - Sem autorização de todas as pessoas da imagem, o item só pode ser licenciado
@@ -89,11 +91,11 @@ public class AutorizacaoImagemService {
         if (pessoas.stream().anyMatch(p -> !p.estaIdentificada())) {
             return "Há pessoas não identificadas na imagem";
         }
-        long faltam = pessoas.stream().filter(p -> p.statusEfetivo() != StatusAutorizacaoImagem.AUTORIZADA).count();
+        long faltam = pessoas.stream().filter(p -> !p.autoriza(UsoAutorizadoImagem.COMERCIAL)).count();
         if (faltam > 0) {
             return faltam == 1
-                    ? "Falta a autorização de 1 pessoa da imagem"
-                    : "Faltam as autorizações de " + faltam + " pessoas da imagem";
+                    ? "Falta a autorização de uso comercial de 1 pessoa da imagem"
+                    : "Faltam as autorizações de uso comercial de " + faltam + " pessoas da imagem";
         }
         return null;
     }
@@ -112,16 +114,20 @@ public class AutorizacaoImagemService {
        CONSULTAS
        ===================================================== */
 
-    /** Curadoria: termos aguardando conferência primeiro, depois o que ainda bloqueia o comercial. */
+    /**
+     * Curadoria: todos os itens não arquivados, memória inclusive (Luciane, 2026-12-06: as pessoas da
+     * imagem têm direitos também sobre o memorial). Nada aqui esconde um item do público: só registra.
+     * Termos aguardando conferência primeiro, depois o que ainda bloqueia o comercial.
+     */
     public Flux<AutorizacaoImagemDTO> listarAdmin() {
-        return comAtletas(itemRepository.findAll().filter(ContratoAtletaService::licenciavel))
+        return comAtletas(itemRepository.findAll().filter(AutorizacaoImagemService::ativo))
                 .sort(Comparator.comparingInt((AutorizacaoImagemDTO d) -> d.aguardandoValidacao() > 0 ? 0 : 1)
                         .thenComparing(AutorizacaoImagemDTO::usoComercialLiberado)
                         .thenComparing(d -> Objects.toString(d.titulo(), ""), String.CASE_INSENSITIVE_ORDER));
     }
 
     public Flux<AutorizacaoImagemDTO> listarDaAtleta(String atletaId) {
-        return comAtletas(itemRepository.findByAtletasIdsContaining(atletaId).filter(ContratoAtletaService::licenciavel))
+        return comAtletas(itemRepository.findByAtletasIdsContaining(atletaId).filter(AutorizacaoImagemService::ativo))
                 .sort(Comparator.comparing(d -> Objects.toString(d.titulo(), ""), String.CASE_INSENSITIVE_ORDER));
     }
 
@@ -137,6 +143,15 @@ public class AutorizacaoImagemService {
 
     public Mono<AutorizacaoImagemDTO> situacao(String itemId) {
         return comAtletas(buscar(itemId).flux()).single();
+    }
+
+    /** Situação de um item; com atletaTitularId, só se o item for dela. */
+    public Mono<AutorizacaoImagemDTO> situacao(String itemId, String atletaTitularId) {
+        return buscarDaTitular(itemId, atletaTitularId).flatMap(item -> situacao(item.getId()));
+    }
+
+    static boolean ativo(ItemAcervo item) {
+        return item.getStatus() != StatusItemAcervo.ARQUIVADO;
     }
 
     /* =====================================================
@@ -302,18 +317,26 @@ public class AutorizacaoImagemService {
                 if (dto.tipoAssinatura() == null) {
                     throw new IllegalArgumentException("Informe o tipo de assinatura conferido (gov.br, e-CPF ou e-CNPJ).");
                 }
+                if (dto.nivel() == null) {
+                    throw new IllegalArgumentException("Informe até onde a pessoa autorizou o uso (pesquisa, editorial ou comercial).");
+                }
                 p.setStatus(StatusAutorizacaoImagem.AUTORIZADA);
                 p.setTipoAssinatura(dto.tipoAssinatura());
                 p.setAssinadoPor(notBlank(dto.assinadoPor()) ? dto.assinadoPor().trim() : p.getNome());
                 p.setMotivo(null);
+                p.setUsosAutorizados(List.of(dto.nivel()));
+                p.setAceitaRateio(Boolean.TRUE.equals(dto.aceitaRateio()));
                 justificativa = "Anuência de " + p.getNome() + " conferida (" + dto.tipoAssinatura()
-                        + "), assinada por " + p.getAssinadoPor() + ".";
+                        + "), assinada por " + p.getAssinadoPor() + ". Uso autorizado até: " + dto.nivel()
+                        + (Boolean.TRUE.equals(p.getAceitaRateio()) ? "; quer entrar no rateio." : ".");
             }
             case RECUSADA -> {
                 if (!notBlank(dto.motivo())) {
                     throw new IllegalArgumentException("Informe o motivo da recusa.");
                 }
                 p.setStatus(StatusAutorizacaoImagem.RECUSADA);
+                p.setUsosAutorizados(null);
+                p.setAceitaRateio(null);
                 p.setTipoAssinatura(null);
                 p.setAssinadoPor(null);
                 p.setMotivo(dto.motivo().trim());
@@ -324,6 +347,8 @@ public class AutorizacaoImagemService {
                     throw new IllegalStateException("Só uma autorização dada pode ser revogada.");
                 }
                 p.setStatus(StatusAutorizacaoImagem.REVOGADA);
+                p.setUsosAutorizados(null);
+                p.setAceitaRateio(null);
                 p.setMotivo(notBlank(dto.motivo()) ? dto.motivo().trim() : "Revogada a pedido da pessoa");
                 justificativa = "Anuência de " + p.getNome() + " revogada para licenças futuras: " + p.getMotivo();
             }
@@ -339,6 +364,8 @@ public class AutorizacaoImagemService {
        ===================================================== */
 
     private static void limparDecisao(PessoaNaImagem p) {
+        p.setUsosAutorizados(null);
+        p.setAceitaRateio(null);
         p.setTipoAssinatura(null);
         p.setAssinadoPor(null);
         p.setDecididoPor(null);
@@ -351,16 +378,12 @@ public class AutorizacaoImagemService {
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Item não encontrado")));
     }
 
-    /** Atleta só mexe em item dela e que está oferecido para licenciamento. */
+    /** Atleta só mexe em item dela (licenciável ou de memória). */
     private Mono<ItemAcervo> buscarDaTitular(String itemId, String atletaTitularId) {
         return buscar(itemId).flatMap(item -> {
             if (atletaTitularId != null
                     && (item.getAtletasIds() == null || !item.getAtletasIds().contains(atletaTitularId))) {
                 return Mono.error(new IllegalArgumentException("Item não encontrado"));
-            }
-            if (atletaTitularId != null && !ContratoAtletaService.licenciavel(item)) {
-                return Mono.error(new IllegalStateException(
-                        "Este item não está oferecido para licenciamento; não precisa de autorizações."));
             }
             return Mono.just(item);
         });

@@ -5,7 +5,9 @@ import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.model.PessoaNaImagem;
 import br.com.acervodaatletabrasileira.acervoapi.model.PresencaImagem;
 import br.com.acervodaatletabrasileira.acervoapi.model.StatusAutorizacaoImagem;
+import br.com.acervodaatletabrasileira.acervoapi.model.UsoAutorizadoImagem;
 import br.com.acervodaatletabrasileira.acervoapi.service.AutorizacaoImagemService;
+import br.com.acervodaatletabrasileira.acervoapi.service.ContratoAtletaService;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,7 +26,11 @@ public record AutorizacaoImagemDTO(
         boolean usoComercialLiberado,
         /** Por que o uso comercial está bloqueado (null quando liberado). */
         String motivoBloqueio,
-        int aguardandoValidacao
+        int aguardandoValidacao,
+        /** Item oferecido para licenciamento (os outros são memória/pesquisa). */
+        boolean licenciavel,
+        /** Status do item no acervo (RASCUNHO, PUBLICADO, MEMORIAL...). */
+        String statusItem
 ) {
 
     public record Pessoa(
@@ -43,14 +49,18 @@ public record AutorizacaoImagemDTO(
             String assinadoPor,
             String decididoPor,
             Instant decididoEm,
-            String motivo
+            String motivo,
+            /** Nível mais alto autorizado (PESQUISA, EDITORIAL, COMERCIAL) ou null. */
+            UsoAutorizadoImagem nivelAutorizado,
+            boolean aceitaRateio
     ) {
         static Pessoa fromModel(PessoaNaImagem p, Set<String> atletasExistentes) {
             return new Pessoa(p.getId(), p.getNome(), p.getAtletaId(),
                     p.getAtletaId() != null && atletasExistentes.contains(p.getAtletaId()),
                     p.estaIdentificada(), p.statusEfetivo(), p.getTermoArquivoId() != null,
                     p.getConferencia(), p.getTermoEnviadoEm(), p.getTermoEnviadoPor(),
-                    p.getTipoAssinatura(), p.getAssinadoPor(), p.getDecididoPor(), p.getDecididoEm(), p.getMotivo());
+                    p.getTipoAssinatura(), p.getAssinadoPor(), p.getDecididoPor(), p.getDecididoEm(), p.getMotivo(),
+                    p.nivelAutorizado(), Boolean.TRUE.equals(p.getAceitaRateio()));
         }
     }
 
@@ -68,7 +78,9 @@ public record AutorizacaoImagemDTO(
                 pessoas.stream().map(p -> Pessoa.fromModel(p, atletasExistentes)).toList(),
                 AutorizacaoImagemService.usoComercialLiberado(item),
                 AutorizacaoImagemService.motivoBloqueioComercial(item),
-                (int) pessoas.stream().filter(p -> p.statusEfetivo() == StatusAutorizacaoImagem.AGUARDANDO_VALIDACAO).count()
+                (int) pessoas.stream().filter(p -> p.statusEfetivo() == StatusAutorizacaoImagem.AGUARDANDO_VALIDACAO).count(),
+                ContratoAtletaService.licenciavel(item),
+                item.getStatus() == null ? null : item.getStatus().name()
         );
     }
 }
