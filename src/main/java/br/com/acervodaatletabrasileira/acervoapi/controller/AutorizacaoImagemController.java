@@ -24,7 +24,7 @@ import java.util.Map;
  * A titular declara quem aparece e envia os termos de anuência; a curadoria confere.
  */
 @RestController
-@Tag(name = "Autorizações de imagem", description = "Pessoas na imagem e termos de anuência (só para licenciar)")
+@Tag(name = "Autorizações de imagem", description = "Pessoas na imagem e termos de anuência")
 public class AutorizacaoImagemController {
 
     private static final String ME = "/atletas/me/autorizacoes-imagem";
@@ -46,11 +46,18 @@ public class AutorizacaoImagemController {
        ATLETA TITULAR
        ========================== */
 
-    @Operation(summary = "Meus itens para licenciamento e as autorizações", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Meus itens e as autorizações das pessoas na imagem", security = @SecurityRequirement(name = "bearerAuth"))
     @PreAuthorize("hasRole('ATLETA')")
     @GetMapping(ME)
     public Flux<AutorizacaoImagemDTO> meusItens(Principal principal) {
         return atletaId(principal).flatMapMany(service::listarDaAtleta);
+    }
+
+    @Operation(summary = "Quem aparece num item meu", security = @SecurityRequirement(name = "bearerAuth"))
+    @PreAuthorize("hasRole('ATLETA')")
+    @GetMapping(ME + "/itens/{itemId}")
+    public Mono<AutorizacaoImagemDTO> meuItem(@PathVariable String itemId, Principal principal) {
+        return atletaId(principal).flatMap(id -> service.situacao(itemId, id));
     }
 
     @Operation(summary = "Informo quem aparece no meu item", security = @SecurityRequirement(name = "bearerAuth"))
@@ -82,11 +89,18 @@ public class AutorizacaoImagemController {
        CURADORIA
        ========================== */
 
-    @Operation(summary = "Itens para licenciamento e autorizações de imagem", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Itens do acervo e autorizações de imagem", security = @SecurityRequirement(name = "bearerAuth"))
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping(ADMIN)
     public Flux<AutorizacaoImagemDTO> listar() {
         return service.listarAdmin();
+    }
+
+    @Operation(summary = "Quem aparece num item", security = @SecurityRequirement(name = "bearerAuth"))
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping(ADMIN + "/itens/{itemId}")
+    public Mono<AutorizacaoImagemDTO> item(@PathVariable String itemId) {
+        return service.situacao(itemId, null);
     }
 
     @Operation(summary = "Informa quem aparece no item", security = @SecurityRequirement(name = "bearerAuth"))
