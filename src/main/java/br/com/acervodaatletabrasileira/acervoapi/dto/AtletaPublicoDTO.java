@@ -28,6 +28,12 @@ public record AtletaPublicoDTO(
          */
         FotoPerfilPublicaDTO fotoPerfil,
 
+        /**
+         * FOTO DE DESTAQUE completa (url + legenda + crédito).
+         * Nula quando só existe a URL legada.
+         */
+        FotoPerfilPublicaDTO fotoDestaque,
+
         String statusAtleta,
 
         /** Marcada como pioneira pela curadoria */
@@ -42,11 +48,10 @@ public record AtletaPublicoDTO(
         /* =========================
            FOTO DE PERFIL (AVATAR)
            ========================= */
-        FotoPerfilPublicaDTO fotoPerfil = atleta.getFotoPerfil() != null
-                ? new FotoPerfilPublicaDTO(
-                atleta.getFotoPerfil().getPublicId(),
-                atleta.getFotoPerfil().getUrl()
-        )
+        FotoPerfilPublicaDTO fotoPerfil = FotoPerfilPublicaDTO.de(atleta.getFotoPerfil());
+        FotoPerfilPublicaDTO fotoDestaque = atleta.getFotoDestaque() != null
+                && atleta.getFotoDestaque().getUrl() != null
+                ? FotoPerfilPublicaDTO.de(atleta.getFotoDestaque())
                 : null;
 
         /* =========================
@@ -70,6 +75,7 @@ public record AtletaPublicoDTO(
                 atleta.getStatusVerificacao(),
                 fotoDestaqueUrl,
                 fotoPerfil,
+                fotoDestaque,
                 atleta.getStatusAtleta(),
                 Boolean.TRUE.equals(atleta.getPioneira()),
                 atleta.getNaturalidade()

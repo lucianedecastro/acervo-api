@@ -37,6 +37,13 @@ public class FotoPerfilAtleta {
     private String legenda;
 
     /**
+     * Crédito da imagem: autoria e/ou acervo de origem
+     * (ex.: "Foto: Fulana de Tal / Acervo pessoal da atleta").
+     * Exibido junto à legenda.
+     */
+    private String credito;
+
+    /**
      * Controle simples de ativação
      */
     private Boolean ativa = true;

@@ -133,6 +133,7 @@ public class MarcoPioneiroService {
                                     file.filename(),
                                     Instant.now(),
                                     null,
+                                    null,
                                     true));
                             m.setAtualizadoEm(Instant.now());
                             return repository.save(m);
