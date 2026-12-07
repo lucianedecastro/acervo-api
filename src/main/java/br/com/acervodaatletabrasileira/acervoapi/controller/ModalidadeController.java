@@ -98,7 +98,8 @@ public class ModalidadeController {
                         null,
                         null,
                         null,
-                        null  // legendaFotoDestaque
+                        null, // legendaFotoDestaque
+                        null  // creditoFotoDestaque
                 )))
                 .flatMap(dto -> modalidadeService.update(id, dto));
     }

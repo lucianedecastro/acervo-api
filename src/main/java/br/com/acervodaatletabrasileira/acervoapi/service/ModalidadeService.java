@@ -63,6 +63,8 @@ public class ModalidadeService {
 
         modalidade.setFotos(dto.fotos());
         modalidade.setFotoDestaquePublicId(dto.fotoDestaquePublicId());
+        modalidade.setLegendaFotoDestaque(textoLimpo(dto.legendaFotoDestaque()));
+        modalidade.setCreditoFotoDestaque(textoLimpo(dto.creditoFotoDestaque()));
 
         modalidade.setSlug(generateSlug(dto.nome()));
         modalidade.setCriadoEm(Instant.now());
@@ -97,6 +99,14 @@ public class ModalidadeService {
                                     if (dto.fotos() != null) existing.setFotos(dto.fotos());
                                     if (dto.fotoDestaquePublicId() != null) {
                                         existing.setFotoDestaquePublicId(dto.fotoDestaquePublicId());
+                                    }
+
+                                    // Campo enviado vazio apaga o texto; campo ausente (null) mantém o atual
+                                    if (dto.legendaFotoDestaque() != null) {
+                                        existing.setLegendaFotoDestaque(textoLimpo(dto.legendaFotoDestaque()));
+                                    }
+                                    if (dto.creditoFotoDestaque() != null) {
+                                        existing.setCreditoFotoDestaque(textoLimpo(dto.creditoFotoDestaque()));
                                     }
 
                                     existing.setAtualizadoEm(Instant.now());
@@ -166,6 +176,16 @@ public class ModalidadeService {
                     }
                     return Mono.empty();
                 });
+    }
+
+    /* ==========================
+       UTIL (Texto)
+       ========================== */
+
+    static String textoLimpo(String texto) {
+        if (texto == null) return null;
+        String limpo = texto.trim();
+        return limpo.isEmpty() ? null : limpo;
     }
 
     /* ==========================
