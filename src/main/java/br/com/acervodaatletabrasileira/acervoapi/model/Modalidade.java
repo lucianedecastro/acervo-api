@@ -60,6 +60,11 @@ public class Modalidade {
     private String legendaFotoDestaque;
 
     /**
+     * Crédito da foto de destaque (autoria e/ou acervo de origem).
+     */
+    private String creditoFotoDestaque;
+
+    /**
      * Indica se a modalidade está ativa no acervo público
      * Permite curadoria sem exclusão
      */

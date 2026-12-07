@@ -1,6 +1,7 @@
 package br.com.acervodaatletabrasileira.acervoapi.service;
 
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaPublicoDTO;
+import br.com.acervodaatletabrasileira.acervoapi.dto.FotoPerfilPublicaDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoResponseDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.MarcoPioneiroDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.MarcoPioneiroFormDTO;
@@ -133,6 +134,7 @@ public class MarcoPioneiroService {
                                     file.filename(),
                                     Instant.now(),
                                     null,
+                                    null,
                                     true));
                             m.setAtualizadoEm(Instant.now());
                             return repository.save(m);
@@ -178,6 +180,8 @@ public class MarcoPioneiroService {
         m.setItensAcervoIds(dto.itensAcervoIds() == null ? new ArrayList<>() : new ArrayList<>(dto.itensAcervoIds()));
         m.setFontePesquisa(vazioParaNull(dto.fontePesquisa()));
         m.setLinkFontePesquisa(vazioParaNull(dto.linkFontePesquisa()));
+        m.setLegendaImagem(vazioParaNull(dto.legendaImagem()));
+        m.setCreditoImagem(vazioParaNull(dto.creditoImagem()));
         m.setStatus(dto.status() != null ? dto.status() : MarcoPioneiro.Status.RASCUNHO);
     }
 
@@ -188,16 +192,24 @@ public class MarcoPioneiroService {
     static MarcoPioneiroDTO toDTO(MarcoPioneiro m, Atleta atleta, List<ItemAcervoResponseDTO> itens) {
         MarcoPioneiroDTO.AtletaResumo resumo = null;
         String fotoAtleta = null;
+        String legendaAtleta = null;
+        String creditoAtleta = null;
         if (atleta != null) {
             AtletaPublicoDTO pub = AtletaPublicoDTO.fromModel(atleta);
             fotoAtleta = pub.fotoDestaqueUrl() != null ? pub.fotoDestaqueUrl()
                     : pub.fotoPerfil() != null ? pub.fotoPerfil().url() : null;
+            FotoPerfilPublicaDTO fonte = pub.fotoDestaqueUrl() != null ? pub.fotoDestaque() : pub.fotoPerfil();
+            if (fonte != null) {
+                legendaAtleta = fonte.legenda();
+                creditoAtleta = fonte.credito();
+            }
             resumo = new MarcoPioneiroDTO.AtletaResumo(
                     atleta.getId(), atleta.getNome(), atleta.getNomeSocial(), atleta.getSlug(), fotoAtleta);
         }
-        String imagemUrl = m.getImagem() != null && m.getImagem().getUrl() != null
-                ? m.getImagem().getUrl()
-                : fotoAtleta;
+        boolean imagemPropria = m.getImagem() != null && m.getImagem().getUrl() != null;
+        String imagemUrl = imagemPropria ? m.getImagem().getUrl() : fotoAtleta;
+        String imagemLegenda = imagemPropria ? m.getLegendaImagem() : legendaAtleta;
+        String imagemCredito = imagemPropria ? m.getCreditoImagem() : creditoAtleta;
 
         return new MarcoPioneiroDTO(
                 m.getId(),
@@ -210,6 +222,10 @@ public class MarcoPioneiroService {
                 m.getFontePesquisa(),
                 m.getLinkFontePesquisa(),
                 imagemUrl,
+                imagemLegenda,
+                imagemCredito,
+                m.getLegendaImagem(),
+                m.getCreditoImagem(),
                 m.getStatus(),
                 resumo,
                 itens,

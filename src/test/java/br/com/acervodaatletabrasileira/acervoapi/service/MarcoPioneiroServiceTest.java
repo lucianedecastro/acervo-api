@@ -100,13 +100,13 @@ class MarcoPioneiroServiceTest {
     @Test
     void criar_exigeAtletaExistenteENasceRascunho() {
         MarcoPioneiroFormDTO semAtleta = new MarcoPioneiroFormDTO("T", null, 1932, null, "x",
-                null, null, null, null, null);
+                null, null, null, null, null, null, null);
         assertThatThrownBy(() -> service.criar(semAtleta).block())
                 .isInstanceOf(IllegalArgumentException.class);
 
         when(atletas.findById("a1")).thenReturn(Mono.just(atleta("a1", "ATIVO")));
         MarcoPioneiroFormDTO ok = new MarcoPioneiroFormDTO(" Primeira brasileira nos Jogos ", "<p>x</p>", 1932,
-                "Julho de 1932", "a1", null, null, null, null, null);
+                "Julho de 1932", "a1", null, null, null, null, null, null, null);
         MarcoPioneiroDTO criado = service.criar(ok).block();
 
         assertThat(criado.titulo()).isEqualTo("Primeira brasileira nos Jogos");

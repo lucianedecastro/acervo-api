@@ -1,5 +1,7 @@
 package br.com.acervodaatletabrasileira.acervoapi.service;
 
+import br.com.acervodaatletabrasileira.acervoapi.dto.LegendaCreditoDTO;
+
 import br.com.acervodaatletabrasileira.acervoapi.dto.FotoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoCreateDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoResponseDTO;
@@ -452,6 +454,12 @@ public class ItemAcervoService {
                 .flatMap(item -> adicionarFoto(item.getId(), file, metadata));
     }
 
+    /** A atleta ajusta legenda e crédito das fotos enquanto o item é rascunho. */
+    public Mono<FotoDTO> atualizarLegendaFotoPelaAtleta(String itemId, LegendaCreditoDTO dto, String atletaId) {
+        return itemEmRascunhoDaAtleta(itemId, atletaId)
+                .flatMap(item -> aplicarLegendaFoto(item, dto));
+    }
+
     /** RASCUNHO → EM_ANALISE_JURIDICA. Precisa de ao menos uma foto. */
     public Mono<ItemAcervo> enviarParaCuradoria(String itemId, String atletaId) {
         return itemEmRascunhoDaAtleta(itemId, atletaId)
@@ -508,6 +516,34 @@ public class ItemAcervoService {
         item.setStatus(StatusItemAcervo.RASCUNHO);
         // A atleta só indica o desejo de licenciar; preço e publicação ficam com a curadoria.
         item.setDisponivelParaLicenciamento(Boolean.TRUE.equals(dto.disponivelParaLicenciamento()));
+    }
+
+    /* =====================================================
+       LEGENDA E CRÉDITO DAS FOTOS (CURADORIA)
+       Não mexe no arquivo nem no hash: o selo continua válido.
+       ===================================================== */
+
+    public Mono<FotoDTO> atualizarLegendaFoto(String itemId, LegendaCreditoDTO dto) {
+        return repository.findById(itemId)
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Item não encontrado")))
+                .flatMap(item -> aplicarLegendaFoto(item, dto));
+    }
+
+    private Mono<FotoDTO> aplicarLegendaFoto(ItemAcervo item, LegendaCreditoDTO dto) {
+        if (dto.publicId() == null || dto.publicId().isBlank()) {
+            return Mono.error(new IllegalArgumentException("Informe qual imagem do item (publicId)"));
+        }
+        FotoAcervo foto = item.getFotos() == null ? null : item.getFotos().stream()
+                .filter(f -> dto.publicId().equals(f.getPublicId()))
+                .findFirst()
+                .orElse(null);
+        if (foto == null) {
+            return Mono.error(new IllegalArgumentException("Imagem não encontrada neste item"));
+        }
+        foto.setLegenda(dto.legendaLimpa());
+        foto.setAutorNomePublico(dto.creditoLimpo());
+        item.setAtualizadoEm(Instant.now());
+        return repository.save(item).thenReturn(FotoDTO.fromAcervo(foto));
     }
 
     /* =====================================================

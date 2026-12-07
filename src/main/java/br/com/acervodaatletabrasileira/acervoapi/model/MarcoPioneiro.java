@@ -51,6 +51,10 @@ public class MarcoPioneiro {
     /** Imagem própria do marco; sem ela, usa-se a foto da atleta */
     private FotoPerfilAtleta imagem;
 
+    /** Legenda e crédito da imagem própria do marco (ficam mesmo se a imagem for trocada) */
+    private String legendaImagem;
+    private String creditoImagem;
+
     private Status status = Status.RASCUNHO;
 
     private Instant criadoEm;

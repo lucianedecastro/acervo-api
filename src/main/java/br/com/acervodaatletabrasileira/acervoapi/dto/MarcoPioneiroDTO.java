@@ -20,6 +20,12 @@ public record MarcoPioneiroDTO(
         String fontePesquisa,
         String linkFontePesquisa,
         String imagemUrl,
+        /** Legenda e crédito da imagem exibida (do marco ou, sem ela, da foto da atleta) */
+        String imagemLegenda,
+        String imagemCredito,
+        /** Valores gravados no marco, para o formulário da curadoria */
+        String legendaImagem,
+        String creditoImagem,
         MarcoPioneiro.Status status,
         AtletaResumo atleta,
         List<ItemAcervoResponseDTO> itens,

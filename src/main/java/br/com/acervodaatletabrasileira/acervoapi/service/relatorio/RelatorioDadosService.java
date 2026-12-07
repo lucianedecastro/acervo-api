@@ -248,6 +248,7 @@ public class RelatorioDadosService {
                             vazioParaNull(m.getFontePesquisa()),
                             vazioParaNull(m.getLinkFontePesquisa()),
                             imagemDo(m, a),
+                            creditoDo(m, a),
                             m.getStatus() == MarcoPioneiro.Status.PUBLICADO);
                 })
                 .toList();
@@ -284,6 +285,18 @@ public class RelatorioDadosService {
         if (a.getFotoDestaque() != null && naoVazio(a.getFotoDestaque().getUrl())) return a.getFotoDestaque().getUrl();
         if (naoVazio(a.getFotoDestaqueUrl())) return a.getFotoDestaqueUrl();
         if (a.getFotoPerfil() != null && naoVazio(a.getFotoPerfil().getUrl())) return a.getFotoPerfil().getUrl();
+        return null;
+    }
+
+    /** Crédito da mesma imagem que {@link #imagemDo} escolhe. */
+    private static String creditoDo(MarcoPioneiro m, Atleta a) {
+        if (m.getImagem() != null && naoVazio(m.getImagem().getUrl())) return vazioParaNull(m.getCreditoImagem());
+        if (a == null) return null;
+        if (a.getFotoDestaque() != null && naoVazio(a.getFotoDestaque().getUrl()))
+            return vazioParaNull(a.getFotoDestaque().getCredito());
+        if (naoVazio(a.getFotoDestaqueUrl())) return null;
+        if (a.getFotoPerfil() != null && naoVazio(a.getFotoPerfil().getUrl()))
+            return vazioParaNull(a.getFotoPerfil().getCredito());
         return null;
     }
 

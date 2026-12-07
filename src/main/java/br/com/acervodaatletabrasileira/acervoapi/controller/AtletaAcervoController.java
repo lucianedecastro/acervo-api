@@ -1,11 +1,13 @@
 package br.com.acervodaatletabrasileira.acervoapi.controller;
 
 import br.com.acervodaatletabrasileira.acervoapi.dto.FotoDTO;
+import br.com.acervodaatletabrasileira.acervoapi.dto.LegendaCreditoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoCreateDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoResponseDTO;
 import br.com.acervodaatletabrasileira.acervoapi.service.ContratoAtletaService;
 import br.com.acervodaatletabrasileira.acervoapi.service.ItemAcervoService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -90,6 +92,16 @@ public class AtletaAcervoController {
                 })
                 .zipWith(atletaId(principal))
                 .flatMap(t -> service.adicionarFotoPelaAtleta(id, file, t.getT1(), t.getT2()));
+    }
+
+    @Operation(summary = "Ajusto legenda e crédito de uma imagem de um rascunho meu",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @PatchMapping("/{id}/fotos/legenda")
+    public Mono<FotoDTO> atualizarLegendaFoto(@PathVariable String id,
+                                              @Valid @RequestBody LegendaCreditoDTO dto,
+                                              Principal principal) {
+        return atletaId(principal)
+                .flatMap(a -> service.atualizarLegendaFotoPelaAtleta(id, dto, a));
     }
 
     @Operation(summary = "Envio o item para a curadoria", security = @SecurityRequirement(name = "bearerAuth"))

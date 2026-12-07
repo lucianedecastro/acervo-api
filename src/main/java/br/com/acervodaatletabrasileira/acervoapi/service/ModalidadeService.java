@@ -63,6 +63,8 @@ public class ModalidadeService {
 
         modalidade.setFotos(dto.fotos());
         modalidade.setFotoDestaquePublicId(dto.fotoDestaquePublicId());
+        modalidade.setLegendaFotoDestaque(vazioParaNull(dto.legendaFotoDestaque()));
+        modalidade.setCreditoFotoDestaque(vazioParaNull(dto.creditoFotoDestaque()));
 
         modalidade.setSlug(generateSlug(dto.nome()));
         modalidade.setCriadoEm(Instant.now());
@@ -97,6 +99,14 @@ public class ModalidadeService {
                                     if (dto.fotos() != null) existing.setFotos(dto.fotos());
                                     if (dto.fotoDestaquePublicId() != null) {
                                         existing.setFotoDestaquePublicId(dto.fotoDestaquePublicId());
+                                    }
+
+                                    // Legenda e crédito: string vazia apaga; null mantém
+                                    if (dto.legendaFotoDestaque() != null) {
+                                        existing.setLegendaFotoDestaque(vazioParaNull(dto.legendaFotoDestaque()));
+                                    }
+                                    if (dto.creditoFotoDestaque() != null) {
+                                        existing.setCreditoFotoDestaque(vazioParaNull(dto.creditoFotoDestaque()));
                                     }
 
                                     existing.setAtualizadoEm(Instant.now());
@@ -182,5 +192,9 @@ public class ModalidadeService {
         return slug.toLowerCase(Locale.ENGLISH)
                 .replaceAll("-{2,}", "-")
                 .replaceAll("(^-|-$)", "");
+    }
+
+    private static String vazioParaNull(String v) {
+        return v == null || v.isBlank() ? null : v.trim();
     }
 }

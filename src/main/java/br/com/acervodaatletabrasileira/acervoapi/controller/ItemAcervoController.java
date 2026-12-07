@@ -1,12 +1,14 @@
 package br.com.acervodaatletabrasileira.acervoapi.controller;
 
 import br.com.acervodaatletabrasileira.acervoapi.dto.FotoDTO;
+import br.com.acervodaatletabrasileira.acervoapi.dto.LegendaCreditoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoCreateDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.ItemAcervoResponseDTO;
 import br.com.acervodaatletabrasileira.acervoapi.model.ItemAcervo;
 import br.com.acervodaatletabrasileira.acervoapi.service.BlockchainService;
 import br.com.acervodaatletabrasileira.acervoapi.service.ItemAcervoService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -258,5 +260,19 @@ public class ItemAcervoController {
                     log.error("Erro no upload de foto do item {}:", id, e);
                     return Mono.just(ResponseEntity.badRequest().build());
                 });
+    }
+
+    @Operation(
+            summary = "Atualiza legenda e crédito de uma foto do item",
+            description = "Identifica a foto pelo publicId no corpo. Não altera o arquivo nem o hash do selo.",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @PatchMapping("/{id}/fotos/legenda")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<FotoDTO> atualizarLegendaFoto(
+            @PathVariable String id,
+            @Valid @RequestBody LegendaCreditoDTO dto
+    ) {
+        return service.atualizarLegendaFoto(id, dto);
     }
 }

@@ -20,6 +20,7 @@ public record LinhaDoTempo(
             String fonte,
             String linkFonte,
             String imagemUrl,
+            String creditoImagem,
             boolean publicado
     ) {
         /** Década do marco, ex.: 1930. null quando o ano não foi informado. */

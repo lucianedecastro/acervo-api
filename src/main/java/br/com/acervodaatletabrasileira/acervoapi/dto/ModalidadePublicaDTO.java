@@ -11,7 +11,9 @@ public record ModalidadePublicaDTO(
         String pictogramaUrl,
         String historia,
         List<FotoAcervo> fotos,
-        String fotoDestaquePublicId
+        String fotoDestaquePublicId,
+        String legendaFotoDestaque,
+        String creditoFotoDestaque
 ) {
     public static ModalidadePublicaDTO fromModel(Modalidade modalidade) {
         return new ModalidadePublicaDTO(
@@ -21,7 +23,9 @@ public record ModalidadePublicaDTO(
                 modalidade.getPictogramaUrl(),
                 modalidade.getHistoria(),
                 modalidade.getFotos(),
-                modalidade.getFotoDestaquePublicId()
+                modalidade.getFotoDestaquePublicId(),
+                modalidade.getLegendaFotoDestaque(),
+                modalidade.getCreditoFotoDestaque()
         );
     }
 }

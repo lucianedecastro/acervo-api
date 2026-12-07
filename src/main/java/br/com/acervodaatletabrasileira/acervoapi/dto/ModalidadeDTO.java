@@ -31,6 +31,10 @@ public record ModalidadeDTO(
 
         @Schema(example = "Seleção brasileira feminina de natação, Jogos Pan-Americanos, 1963",
                 description = "Legenda descritiva da foto de destaque")
-        String legendaFotoDestaque
+        String legendaFotoDestaque,
+
+        @Schema(example = "Foto: Fulana de Tal / Acervo pessoal",
+                description = "Crédito da foto de destaque (autoria e/ou acervo de origem)")
+        String creditoFotoDestaque
 ) {
 }

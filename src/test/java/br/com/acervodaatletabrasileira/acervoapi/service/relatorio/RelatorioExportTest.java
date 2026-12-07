@@ -53,7 +53,7 @@ class RelatorioExportTest {
         a.setModalidadesIds(List.of(modalidades));
         if (uf != null) a.setNaturalidade(new LocalAtleta(uf, cidade, null, null, null));
         a.setFotoPerfil(new FotoPerfilAtleta(null, "https://res.cloudinary.com/x/image/upload/v1/" + id + ".jpg",
-                null, null, null, true));
+                null, null, null, null, true));
         return a;
     }
 

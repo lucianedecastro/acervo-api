@@ -22,5 +22,7 @@ public record MarcoPioneiroFormDTO(
         List<String> itensAcervoIds,
         @Size(max = 300) String fontePesquisa,
         @Size(max = 500) String linkFontePesquisa,
+        @Size(max = 600, message = "A legenda pode ter até 600 caracteres") String legendaImagem,
+        @Size(max = 300, message = "O crédito pode ter até 300 caracteres") String creditoImagem,
         MarcoPioneiro.Status status
 ) {}

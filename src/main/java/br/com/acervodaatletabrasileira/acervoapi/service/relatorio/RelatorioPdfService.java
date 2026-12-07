@@ -332,6 +332,12 @@ public class RelatorioPdfService {
             float lado = 64;
             yEsq -= 10 + lado;
             pdf.imagem(img, x, yEsq, lado, lado);
+            if (m.creditoImagem() != null) {
+                for (String linha : pdf.quebrar(m.creditoImagem(), pdf.sans, 6, colEsq)) {
+                    yEsq -= 8;
+                    pdf.texto(linha, pdf.sans, 6, PdfEscrita.APAGADO, x, yEsq);
+                }
+            }
         }
         float baseEsq = yEsq;
         // Fio e ponto da linha do tempo
