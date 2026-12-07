@@ -17,7 +17,7 @@ public class OpenApiConfig {
 
         return new OpenAPI()
                 .info(new Info()
-                        .title("Acervo Carmen Lydia – Mulher Brasileira no Esporte")
+                        .title("Acervo Carmen Brandão – Mulher Brasileira no Esporte")
                         .description("""
                                 API do Acervo histórico da Mulher Brasileira no Esporte.
                                 

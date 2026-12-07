@@ -44,7 +44,7 @@ public class RelatorioPdfService {
        ===================================================== */
 
     public byte[] panorama(PanoramaAcervo p) {
-        try (PdfEscrita pdf = new PdfEscrita("Panorama do Acervo Carmen Lydia", "Panorama do acervo")) {
+        try (PdfEscrita pdf = new PdfEscrita("Panorama do Acervo Carmen Brandão", "Panorama do acervo")) {
             pdf.novaPagina();
             float x = PdfEscrita.MARGEM_X;
             float w = pdf.largura();
@@ -53,7 +53,7 @@ public class RelatorioPdfService {
             pdf.y = PdfEscrita.A4.getHeight() - 70;
             pdf.monograma(x, pdf.y - 22, 30);
             pdf.textoEspacado("RELATÓRIO", pdf.sansForte, 8, PdfEscrita.OURO_TEXTO, x + 52, pdf.y - 8, 1.6f);
-            pdf.texto("Acervo Carmen Lydia da Mulher Brasileira no Esporte", pdf.sans, 9, PdfEscrita.APAGADO, x + 52, pdf.y - 21);
+            pdf.texto("Acervo Carmen Brandão da Mulher Brasileira no Esporte", pdf.sans, 9, PdfEscrita.APAGADO, x + 52, pdf.y - 21);
             pdf.y -= 72;
             pdf.texto("Panorama do acervo", pdf.serif, 32, PdfEscrita.TINTA, x, pdf.y);
             pdf.y -= 22;
@@ -240,7 +240,7 @@ public class RelatorioPdfService {
         pdf.retangulo(PdfEscrita.A4.getWidth() - m, m, 0.8f, h - 2 * m + 0.8f, PdfEscrita.OURO);
 
         pdf.monograma(x, h - 130, 46);
-        pdf.textoEspacado("ACERVO CARMEN LYDIA", pdf.sansForte, 9, PdfEscrita.OURO_TEXTO, x, h - 172, 2.2f);
+        pdf.textoEspacado("ACERVO CARMEN BRANDÃO", pdf.sansForte, 9, PdfEscrita.OURO_TEXTO, x, h - 172, 2.2f);
         pdf.texto("da Mulher Brasileira no Esporte", pdf.sans, 9.5f, PdfEscrita.APAGADO, x, h - 186);
 
         pdf.y = h - 300;
@@ -270,7 +270,7 @@ public class RelatorioPdfService {
         }
 
         String intro = "Esta linha do tempo reúne marcos da presença das mulheres brasileiras no esporte registrados "
-                + "pela curadoria do Acervo Carmen Lydia. Cada marco é uma primeira vez documentada, com a fonte de "
+                + "pela curadoria do Acervo Carmen Brandão. Cada marco é uma primeira vez documentada, com a fonte de "
                 + "pesquisa indicada. A ordem é cronológica e nenhuma atleta tem destaque sobre outra: essa história "
                 + "foi construída por muitas mulheres, inclusive pelas adversárias, colegas e treinadoras que tornaram "
                 + "cada conquista possível.";
@@ -383,7 +383,7 @@ public class RelatorioPdfService {
         float x = PdfEscrita.MARGEM_X;
         pdf.textoEspacado("SOBRE ESTE DOCUMENTO", pdf.sansForte, 7.5f, PdfEscrita.OURO_TEXTO, x, pdf.y, 1.4f);
         pdf.y -= 6;
-        String texto = "Documento gerado a partir dos marcos cadastrados no Acervo Carmen Lydia"
+        String texto = "Documento gerado a partir dos marcos cadastrados no Acervo Carmen Brandão"
                 + (l.incluiRascunhos() ? ", incluindo os que ainda estão em rascunho" : ", somente os publicados")
                 + ". As fontes de pesquisa de cada marco aparecem logo abaixo dele. Correções e novas informações são "
                 + "bem-vindas e podem ser enviadas à curadoria pelo site acervodaatletabrasileira.com.br.";

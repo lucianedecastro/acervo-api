@@ -285,7 +285,7 @@ public class LicenciamentoService {
                     payload.put("billingType", "UNDEFINED"); // comprador escolhe Pix/boleto/cartão no checkout
                     payload.put("value", transacaoSalva.getValorBrutoTotal());
                     payload.put("dueDate", LocalDate.now().plusDays(3).toString());
-                    payload.put("description", "Licenciamento de uso - Acervo Carmen Lydia");
+                    payload.put("description", "Licenciamento de uso - Acervo Carmen Brandão");
                     payload.put("externalReference", transacaoSalva.getId());
                     payload.put("split", List.of(Map.of(
                             "walletId", atleta.getGatewayAccountId(),

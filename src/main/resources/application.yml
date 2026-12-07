@@ -76,5 +76,5 @@ blockchain:
 
 resend:
   api-key: ${RESEND_API_KEY:}
-  # Ex.: Acervo Carmen Lydia <nao-responda@acervodaatletabrasileira.com.br> (domínio verificado no Resend)
+  # Ex.: Acervo Carmen Brandão <nao-responda@acervodaatletabrasileira.com.br> (domínio verificado no Resend)
   from: ${RESEND_FROM:}

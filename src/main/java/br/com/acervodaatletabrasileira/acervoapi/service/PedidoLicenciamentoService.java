@@ -496,7 +496,7 @@ public class PedidoLicenciamentoService {
     private static final String CAIXA = "<div style=\"font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#2A211A\">";
     private static final String BOTAO = "display:inline-block;background:#C9A45C;color:#2A211A;padding:12px 24px;text-decoration:none;border-radius:2px";
     private static final String NOTA = "font-size:13px;color:#5C5142";
-    private static final String ASSINATURA = "<p style=\"" + NOTA + "\">Acervo Carmen Lydia da Mulher Brasileira no Esporte</p></div>";
+    private static final String ASSINATURA = "<p style=\"" + NOTA + "\">Acervo Carmen Brandão da Mulher Brasileira no Esporte</p></div>";
 
     private String linkItem(ItemAcervo item) {
         return frontendUrl + "/acervo/item/" + item.getId();
@@ -515,7 +515,7 @@ public class PedidoLicenciamentoService {
 
     private String textoPedidoRecebido(Licenciamento l, ItemAcervo item) {
         return "Olá, " + l.getNomeLicenciado() + "!\n\nSeu pedido de licenciamento de \"" + item.getTitulo()
-                + "\" chegou à curadoria do Acervo Carmen Lydia. Se estiver tudo certo, você recebe por e-mail o valor e o "
+                + "\" chegou à curadoria do Acervo Carmen Brandão. Se estiver tudo certo, você recebe por e-mail o valor e o "
                 + "link de pagamento. Depois do pagamento, o arquivo original chega por e-mail.\n\n" + linkItem(item);
     }
 
@@ -566,7 +566,7 @@ public class PedidoLicenciamentoService {
                 + "<ul style=\"" + NOTA + "\"><li>Uso licenciado: " + esc(rotuloUso(l.getTipoUso())) + "</li>" + validade
                 + "<li>O link vale até " + DATA.format(l.getDownloadExpiraEm()) + "</li>"
                 + "<li>A licença recebe um selo de integridade em blockchain, que comprova a autenticidade do registro</li></ul>"
-                + "<p style=\"" + NOTA + "\">Ao publicar, credite: Acervo Carmen Lydia / " + esc(item.getTitulo()) + ". "
+                + "<p style=\"" + NOTA + "\">Ao publicar, credite: Acervo Carmen Brandão / " + esc(item.getTitulo()) + ". "
                 + "Parte deste valor foi repassada diretamente à atleta titular. Obrigado por apoiar a memória das mulheres no esporte.</p>"
                 + "<p style=\"" + NOTA + "\">Se o botão não funcionar, copie este endereço:<br>" + link + "</p>"
                 + ASSINATURA;
@@ -575,7 +575,7 @@ public class PedidoLicenciamentoService {
     private String textoDownload(Licenciamento l, ItemAcervo item, String link) {
         return "Olá, " + l.getNomeLicenciado() + "!\n\nRecebemos o pagamento da licença de \"" + item.getTitulo()
                 + "\". Baixe o arquivo original por este link (válido até " + DATA.format(l.getDownloadExpiraEm()) + "):\n"
-                + link + "\n\nAo publicar, credite: Acervo Carmen Lydia.";
+                + link + "\n\nAo publicar, credite: Acervo Carmen Brandão.";
     }
 
     private String htmlAvisoCuradoria(String titulo, Licenciamento l, ItemAcervo item, String rodape) {

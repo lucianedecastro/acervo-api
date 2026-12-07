@@ -47,14 +47,14 @@ public class RelatorioController {
     @GetMapping("/panorama.pdf")
     public Mono<ResponseEntity<byte[]>> panoramaPdf() {
         return dados.panorama().flatMap(p -> gerar(() -> pdf.panorama(p)))
-                .map(b -> arquivo(b, MediaType.APPLICATION_PDF, "panorama-acervo-carmen-lydia", "pdf"));
+                .map(b -> arquivo(b, MediaType.APPLICATION_PDF, "panorama-acervo-carmen-brandao", "pdf"));
     }
 
     @Operation(summary = "Panorama do acervo em Excel (.xlsx), com a lista de atletas")
     @GetMapping("/panorama.xlsx")
     public Mono<ResponseEntity<byte[]>> panoramaExcel() {
         return dados.panorama().flatMap(p -> gerar(() -> excel.panorama(p)))
-                .map(b -> arquivo(b, XLSX, "panorama-acervo-carmen-lydia", "xlsx"));
+                .map(b -> arquivo(b, XLSX, "panorama-acervo-carmen-brandao", "xlsx"));
     }
 
     @Operation(summary = "Linha do tempo das Pioneiras em PDF")

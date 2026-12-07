@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Bean;
 @OpenAPIDefinition(info = @Info(
 		title = "Acervo API",
 		version = "1.0",
-		description = "API para o Acervo Carmen Lydia da Mulher Brasileira no Esporte"
+		description = "API para o Acervo Carmen Brandão da Mulher Brasileira no Esporte"
 ))
 @SecurityScheme(
 		name = "bearerAuth",

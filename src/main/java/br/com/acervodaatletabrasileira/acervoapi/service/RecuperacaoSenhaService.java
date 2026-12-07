@@ -128,7 +128,7 @@ public class RecuperacaoSenhaService {
                             .then(tokens.save(registro))
                             .then(emailSender.enviar(
                                     conta.email(),
-                                    "Redefinição de senha — Acervo Carmen Lydia",
+                                    "Redefinição de senha — Acervo Carmen Brandão",
                                     montarHtml(token),
                                     montarTexto(token)));
                 });
@@ -219,7 +219,7 @@ public class RecuperacaoSenhaService {
         return """
                 Olá!
 
-                Recebemos um pedido para redefinir a senha da sua conta no Acervo Carmen Lydia.
+                Recebemos um pedido para redefinir a senha da sua conta no Acervo Carmen Brandão.
                 Para escolher uma nova senha, acesse o link abaixo (válido por 1 hora):
 
                 %s
@@ -232,7 +232,7 @@ public class RecuperacaoSenhaService {
         return """
                 <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;color:#2A211A">
                   <h2 style="font-family:Georgia,serif">Redefinição de senha</h2>
-                  <p>Recebemos um pedido para redefinir a senha da sua conta no <strong>Acervo Carmen Lydia</strong>.</p>
+                  <p>Recebemos um pedido para redefinir a senha da sua conta no <strong>Acervo Carmen Brandão</strong>.</p>
                   <p><a href="%1$s" style="display:inline-block;background:#C9A45C;color:#2A211A;padding:12px 24px;text-decoration:none;border-radius:2px">Escolher nova senha</a></p>
                   <p style="font-size:13px;color:#5C5142">O link vale por 1 hora e só pode ser usado uma vez.<br>Se o botão não funcionar, copie e cole este endereço no navegador:<br>%1$s</p>
                   <p style="font-size:13px;color:#5C5142">Se você não fez esse pedido, ignore este e-mail: sua senha continua a mesma.</p>
