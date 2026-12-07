@@ -59,6 +59,11 @@ import java.util.Optional;
 public class BlockchainService {
 
     /** Prefixo versionado da fórmula do hash: mudar a fórmula exige nova versão. */
+    /*
+     * Mantém o nome antigo do Acervo (Carmen Lydia) de propósito: os selos já
+     * registrados na Amoy foram calculados com este prefixo. Trocar quebra a
+     * verificação deles.
+     */
     public static final String PREFIXO_HASH = "acervo-carmen-lydia:selo:v1";
 
     /** Piso de gorjeta de prioridade aceito pela Polygon (PoS e Amoy): 25 gwei. */

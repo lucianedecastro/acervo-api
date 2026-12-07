@@ -34,7 +34,7 @@ import java.util.Map;
 public class AsaasService {
 
     /** Contas Asaas criadas a partir de 13/06/2024 exigem User-Agent. */
-    static final String USER_AGENT = "AcervoCarmenLydia/1.0";
+    static final String USER_AGENT = "AcervoCarmenBrandao/1.0";
 
     private final WebClient webClient;
     private final String baseUrl;

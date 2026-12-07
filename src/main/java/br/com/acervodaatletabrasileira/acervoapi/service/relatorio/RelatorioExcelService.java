@@ -47,7 +47,7 @@ public class RelatorioExcelService {
             resumo.setColumnWidth(1, 46 * 256);
             resumo.setColumnWidth(2, 16 * 256);
             int r = cabecalho(resumo, e, "Panorama do acervo",
-                    "Acervo Carmen Lydia da Mulher Brasileira no Esporte · gerado em "
+                    "Acervo Carmen Brandão da Mulher Brasileira no Esporte · gerado em "
                             + RelatorioPdfService.dataExtenso(p.geradoEm()), 2);
             r = cabecalhoTabela(resumo, e, r, "Indicador", "Total");
             Object[][] kpis = {
@@ -252,7 +252,7 @@ public class RelatorioExcelService {
         for (int c = 0; c <= ultimaCol; c++) faixa.createCell(c).setCellStyle(e.faixa);
         Row marca = s.createRow(1);
         marca.setHeightInPoints(22);
-        celula(marca, 1, "ACERVO CARMEN LYDIA", e.marca);
+        celula(marca, 1, "ACERVO CARMEN BRANDÃO", e.marca);
         Row t = s.createRow(2);
         t.setHeightInPoints(34);
         celula(t, 1, titulo, e.titulo);

@@ -68,8 +68,8 @@ class PdfEscrita implements AutoCloseable {
         try {
             this.doc = new PDDocument();
             this.doc.getDocumentInformation().setTitle(tituloDocumento);
-            this.doc.getDocumentInformation().setAuthor("Acervo Carmen Lydia");
-            this.doc.getDocumentInformation().setCreator("Acervo Carmen Lydia — Admin");
+            this.doc.getDocumentInformation().setAuthor("Acervo Carmen Brandão");
+            this.doc.getDocumentInformation().setCreator("Acervo Carmen Brandão — Admin");
             this.serif = fonte("Fraunces_400Regular.ttf");
             this.serifForte = fonte("Fraunces_600SemiBold.ttf");
             this.serifItalico = fonte("Fraunces_400Regular_Italic.ttf");
@@ -291,13 +291,13 @@ class PdfEscrita implements AutoCloseable {
         }
     }
 
-    /** Monograma "CL" do Acervo: C em tinta e L em dourado sobre uma linha de base. */
+    /** Monograma "CB" do Acervo: C em tinta e B em dourado sobre uma linha de base. */
     void monograma(float x, float yBase, float tam) {
         float wc = medir("C", serif, tam);
         texto("C", serif, tam, TINTA, x, yBase);
-        texto("L", serif, tam, OURO_FUNDO, x + wc * 0.62f, yBase);
-        float wl = medir("L", serif, tam);
-        retangulo(x - tam * 0.02f, yBase - tam * 0.12f, wc * 0.62f + wl + tam * 0.04f, Math.max(0.8f, tam * 0.028f), TINTA);
+        texto("B", serif, tam, OURO_FUNDO, x + wc * 0.62f, yBase);
+        float wb = medir("B", serif, tam);
+        retangulo(x - tam * 0.02f, yBase - tam * 0.12f, wc * 0.62f + wb + tam * 0.04f, Math.max(0.8f, tam * 0.028f), TINTA);
     }
 
     /* =====================================================
@@ -319,8 +319,8 @@ class PdfEscrita implements AutoCloseable {
                     PDPageContentStream anterior = cs;
                     cs = rodape;
                     retangulo(MARGEM_X, 44, largura(), 0.5f, LINHA);
-                    textoEspacado("ACERVO CARMEN LYDIA", sansForte, 7, OURO_TEXTO, MARGEM_X, 30, 1.2f);
-                    float xTitulo = MARGEM_X + medirEspacado("ACERVO CARMEN LYDIA", sansForte, 7, 1.2f) + 8;
+                    textoEspacado("ACERVO CARMEN BRANDÃO", sansForte, 7, OURO_TEXTO, MARGEM_X, 30, 1.2f);
+                    float xTitulo = MARGEM_X + medirEspacado("ACERVO CARMEN BRANDÃO", sansForte, 7, 1.2f) + 8;
                     texto("·  " + tituloRodape, sans, 7.5f, APAGADO, xTitulo, 30);
                     textoDireita(n + " / " + total, sansMedio, 7.5f, APAGADO, A4.getWidth() - MARGEM_X, 30);
                     cs = anterior;

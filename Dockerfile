@@ -18,7 +18,7 @@ RUN mvn -B -q clean package -DskipTests
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
 
-LABEL project="acervo-carmen-lydia" \
+LABEL project="acervo-carmen-brandao" \
       description="API Java (Spring Boot WebFlux) com MongoDB"
 
 # Não roda como root
