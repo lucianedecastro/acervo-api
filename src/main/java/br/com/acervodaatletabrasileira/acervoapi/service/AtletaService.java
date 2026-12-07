@@ -1,5 +1,7 @@
 package br.com.acervodaatletabrasileira.acervoapi.service;
 
+import br.com.acervodaatletabrasileira.acervoapi.dto.LegendaCreditoDTO;
+
 import br.com.acervodaatletabrasileira.acervoapi.model.LocalAtleta;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaAutoAtualizacaoDTO;
 import br.com.acervodaatletabrasileira.acervoapi.dto.AtletaFormDTO;
@@ -422,6 +424,28 @@ public class AtletaService {
                     atleta.setFotoDestaque(fotoDestaque);
                     atleta.setAtualizadoEm(Instant.now());
                     return atletaRepository.save(atleta);
+                });
+    }
+
+    /* ==========================
+       LEGENDA E CRÉDITO DAS FOTOS
+       ========================== */
+
+    /** Atualiza legenda e crédito da foto de perfil (destaque=false) ou de destaque (destaque=true). */
+    public Mono<FotoPerfilAtleta> atualizarLegendaFoto(String atletaId, boolean destaque, LegendaCreditoDTO dto) {
+        return atletaRepository.findById(atletaId)
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Atleta não encontrada")))
+                .flatMap(atleta -> {
+                    FotoPerfilAtleta foto = destaque ? atleta.getFotoDestaque() : atleta.getFotoPerfil();
+                    if (foto == null) {
+                        return Mono.error(new IllegalArgumentException(destaque
+                                ? "A atleta ainda não tem foto de destaque"
+                                : "A atleta ainda não tem foto de perfil"));
+                    }
+                    foto.setLegenda(dto.legendaLimpa());
+                    foto.setCredito(dto.creditoLimpo());
+                    atleta.setAtualizadoEm(Instant.now());
+                    return atletaRepository.save(atleta).thenReturn(foto);
                 });
     }
 

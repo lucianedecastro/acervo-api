@@ -1,6 +1,9 @@
 package br.com.acervodaatletabrasileira.acervoapi.controller;
 
 import br.com.acervodaatletabrasileira.acervoapi.dto.FotoPerfilPublicaDTO;
+import br.com.acervodaatletabrasileira.acervoapi.dto.LegendaCreditoDTO;
+import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import br.com.acervodaatletabrasileira.acervoapi.model.FotoPerfilAtleta;
 import br.com.acervodaatletabrasileira.acervoapi.service.AtletaService;
 import br.com.acervodaatletabrasileira.acervoapi.service.CloudinaryService;
@@ -62,12 +65,23 @@ public class AtletaFotoDestaqueController {
                 )
                 .map(fotoDestaque ->
                         ResponseEntity.ok(
-                                new FotoPerfilPublicaDTO(
-                                        fotoDestaque.getPublicId(),
-                                        fotoDestaque.getUrl()
-                                )
+                                FotoPerfilPublicaDTO.de(fotoDestaque)
                         )
                 );
+    }
+
+    @Operation(
+            summary = "Atualiza legenda e crédito da foto de destaque",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @PatchMapping("/{id}/foto-destaque/legenda")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Mono<FotoPerfilPublicaDTO> atualizarLegenda(
+            @PathVariable String id,
+            @Valid @RequestBody LegendaCreditoDTO dto
+    ) {
+        return atletaService.atualizarLegendaFoto(id, true, dto)
+                .map(FotoPerfilPublicaDTO::de);
     }
 
     /**
@@ -89,7 +103,8 @@ public class AtletaFotoDestaqueController {
                 url,
                 file.filename(),
                 Instant.now(),
-                null,  // legenda — preenchida posteriormente pelo admin
+                null,  // legenda — preenchida pela curadoria (PATCH .../legenda)
+                null,  // crédito — idem
                 true
         );
 
