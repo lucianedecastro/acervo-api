@@ -63,8 +63,8 @@ public class Atleta {
     private CategoriaAtleta categoria = CategoriaAtleta.ATIVA;
 
     /**
-     * Marcada pela curadoria como pioneira: aparece na seção Pioneiras
-     * (Home e página /pioneiras). Independe da categoria.
+     * Marcada pela curadoria como protagonista: aparece na seção Protagonistas
+     * (Home e página /protagonistas). Nome do campo mantido por compatibilidade.
      */
     private Boolean pioneira = false;
 

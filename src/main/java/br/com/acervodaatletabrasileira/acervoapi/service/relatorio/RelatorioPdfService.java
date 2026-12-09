@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-/** Gera os PDFs do Admin: panorama quantitativo e linha do tempo das Pioneiras. */
+/** Gera os PDFs do Admin: panorama quantitativo e linha do tempo dos Marcos. */
 @Service
 public class RelatorioPdfService {
 
@@ -218,7 +218,7 @@ public class RelatorioPdfService {
             }
             if (l.marcos().isEmpty()) {
                 pdf.y -= 20;
-                pdf.paragrafo("Ainda não há marcos publicados na linha do tempo. Cadastre e publique os marcos em Admin > Pioneiras.",
+                pdf.paragrafo("Ainda não há marcos publicados na linha do tempo. Cadastre e publique os marcos em Admin > Marcos.",
                         pdf.serifItalico, 11, PdfEscrita.TINTA_SUAVE, PdfEscrita.MARGEM_X, pdf.largura(), 16);
             }
             fechamento(pdf, l);
@@ -251,7 +251,7 @@ public class RelatorioPdfService {
         pdf.y -= 4;
         pdf.retangulo(x, pdf.y + 14, 56, 2, PdfEscrita.OURO);
         pdf.y -= 14;
-        pdf.texto("Linha do tempo dos marcos das Pioneiras", pdf.serifItalico, 15, PdfEscrita.VINHO, x, pdf.y);
+        pdf.texto("Linha do tempo dos marcos", pdf.serifItalico, 15, PdfEscrita.VINHO, x, pdf.y);
         pdf.y -= 38;
 
         if (!l.marcos().isEmpty()) {

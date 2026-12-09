@@ -18,7 +18,7 @@ import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/pioneiras")
-@Tag(name = "Pioneiras", description = "Marcos pioneiros das atletas do acervo, em linha do tempo")
+@Tag(name = "Marcos", description = "Marcos históricos das atletas do acervo, em linha do tempo (rota /pioneiras mantida por compatibilidade)")
 public class MarcoPioneiroController {
 
     private final MarcoPioneiroService service;
@@ -68,7 +68,7 @@ public class MarcoPioneiroController {
                 .defaultIfEmpty(ResponseEntity.notFound().build());
     }
 
-    @Operation(summary = "Cria um marco pioneiro", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Cria um marco", security = @SecurityRequirement(name = "bearerAuth"))
     @PostMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
@@ -76,14 +76,14 @@ public class MarcoPioneiroController {
         return service.criar(dto);
     }
 
-    @Operation(summary = "Atualiza um marco pioneiro", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Atualiza um marco", security = @SecurityRequirement(name = "bearerAuth"))
     @PutMapping("/admin/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public Mono<MarcoPioneiroDTO> atualizar(@PathVariable String id, @Valid @RequestBody MarcoPioneiroFormDTO dto) {
         return service.atualizar(id, dto);
     }
 
-    @Operation(summary = "Remove um marco pioneiro", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Remove um marco", security = @SecurityRequirement(name = "bearerAuth"))
     @DeleteMapping("/admin/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -22,7 +22,7 @@ import java.util.function.Supplier;
 
 /**
  * Relatórios para download no Admin (rota /admin/**, exclusiva da curadoria):
- * panorama quantitativo do acervo e linha do tempo das Pioneiras, em PDF e Excel.
+ * panorama quantitativo do acervo e linha do tempo dos Marcos, em PDF e Excel.
  */
 @RestController
 @RequestMapping("/admin/relatorios")
@@ -57,7 +57,7 @@ public class RelatorioController {
                 .map(b -> arquivo(b, XLSX, "panorama-acervo-carmen-brandao", "xlsx"));
     }
 
-    @Operation(summary = "Linha do tempo das Pioneiras em PDF")
+    @Operation(summary = "Linha do tempo dos Marcos em PDF")
     @GetMapping("/linha-do-tempo.pdf")
     public Mono<ResponseEntity<byte[]>> linhaDoTempoPdf(
             @RequestParam(defaultValue = "false") boolean incluirRascunhos) {
@@ -65,7 +65,7 @@ public class RelatorioController {
                 .map(b -> arquivo(b, MediaType.APPLICATION_PDF, "linha-do-tempo-mulher-brasileira-no-esporte", "pdf"));
     }
 
-    @Operation(summary = "Linha do tempo das Pioneiras em Excel (.xlsx)")
+    @Operation(summary = "Linha do tempo dos Marcos em Excel (.xlsx)")
     @GetMapping("/linha-do-tempo.xlsx")
     public Mono<ResponseEntity<byte[]>> linhaDoTempoExcel(
             @RequestParam(defaultValue = "false") boolean incluirRascunhos) {

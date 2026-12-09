@@ -58,7 +58,7 @@ public class RelatorioExcelService {
                     {"Modalidades cadastradas no acervo", p.modalidadesNoAcervo()},
                     {"Itens públicos no acervo", p.itensPublicos()},
                     {"Marcos publicados na linha do tempo", p.marcosPublicados()},
-                    {"Atletas na seção Pioneiras", p.atletasNaSecaoPioneiras()},
+                    {"Atletas na seção Protagonistas", p.atletasNaSecaoPioneiras()},
                     {"Atletas com cidade natal informada", p.atletasComCidadeNatal()},
                     {"Atletas com modalidade informada", p.atletasComModalidade()},
             };
@@ -106,7 +106,7 @@ public class RelatorioExcelService {
             int ra = cabecalho(at, e, "Atletas do acervo", "Uma linha por atleta, em ordem alfabética.", 8);
             int inicioTabela = ra;
             ra = cabecalhoTabela(at, e, ra, "Nome", "Modalidades", "Cidade natal", "UF", "Estado", "Região",
-                    "Categoria", "Seção Pioneiras");
+                    "Categoria", "Protagonista");
             boolean zebra = false;
             for (PanoramaAcervo.AtletaLinha a : p.atletas()) {
                 Row row = at.createRow(ra++);
@@ -189,7 +189,7 @@ public class RelatorioExcelService {
             s.setDisplayGridlines(false);
             int[] larguras = {2, 8, 10, 18, 40, 24, 16, 70, 34, 30, 12};
             for (int i = 0; i < larguras.length; i++) s.setColumnWidth(i, larguras[i] * 256);
-            String sub = "Marcos das Pioneiras em ordem cronológica"
+            String sub = "Marcos em ordem cronológica"
                     + (l.incluiRascunhos() ? ", incluindo rascunhos" : "")
                     + " · gerado em " + RelatorioPdfService.dataExtenso(l.geradoEm());
             int r = cabecalho(s, e, "A mulher brasileira no esporte ao longo do tempo", sub, 10);
