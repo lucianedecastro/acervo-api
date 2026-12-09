@@ -98,7 +98,7 @@ public class AtletaController {
     public Flux<AtletaPublicoDTO> listar(
             @Parameter(description = "Filtrar por: HISTORICA, ATIVA ou ESPOLIO")
             @RequestParam(required = false) Atleta.CategoriaAtleta categoria,
-            @Parameter(description = "true: só atletas marcadas como pioneiras")
+            @Parameter(description = "true: só atletas marcadas como protagonistas")
             @RequestParam(required = false) Boolean pioneira
     ) {
         return chamadaDeAdmin().flatMapMany(admin -> {
@@ -210,7 +210,7 @@ public class AtletaController {
     }
 
     @Operation(
-            summary = "Marca ou desmarca a atleta como pioneira",
+            summary = "Marca ou desmarca a atleta como protagonista",
             security = @SecurityRequirement(name = "bearerAuth")
     )
     @PreAuthorize("hasRole('ADMIN')")

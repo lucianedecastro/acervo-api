@@ -3,7 +3,7 @@ package br.com.acervodaatletabrasileira.acervoapi.service.relatorio;
 import java.time.ZonedDateTime;
 import java.util.List;
 
-/** Marcos da seção Pioneiras em ordem cronológica, prontos para o PDF e a planilha. */
+/** Marcos (seção antes chamada Pioneiras) em ordem cronológica, prontos para o PDF e a planilha. */
 public record LinhaDoTempo(
         ZonedDateTime geradoEm,
         boolean incluiRascunhos,

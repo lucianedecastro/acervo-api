@@ -70,7 +70,7 @@ public record AtletaFormDTO(
         @Schema(description = "Lista de IDs das modalidades vinculadas")
         List<String> modalidades,
 
-        @Schema(example = "Pioneira da natação brasileira...")
+        @Schema(example = "Nadadora brasileira...")
         String biografia,
 
         // ==========================
@@ -119,7 +119,7 @@ public record AtletaFormDTO(
         @Schema(example = "ATIVO")
         String statusAtleta,
 
-        @Schema(description = "Marca a atleta como pioneira (seção Pioneiras). Nulo mantém o valor atual.")
+        @Schema(description = "Marca a atleta como protagonista (seção Protagonistas; o campo segue chamado pioneira por compatibilidade). Nulo mantém o valor atual.")
         Boolean pioneira,
 
         // ==========================
